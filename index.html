@@ -4,10 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MTG Draft Night</title>
-    <link rel="stylesheet" href="style.css?v=1.4" />
+    <script>
+      (function () {
+        var theme = localStorage.getItem("mtg-draft-night-theme");
+        if (theme === "lcars") {
+          document.documentElement.dataset.theme = "lcars";
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="style.css?v=1.6" />
   </head>
   <body>
+    <canvas id="lcars-starfield"></canvas>
+
     <section id="player-count-screen" class="player-count-screen">
+      <div class="theme-select-wrap">
+        <label for="theme-select" class="sr-only">Theme</label>
+        <select id="theme-select" class="theme-select">
+          <option value="default">Default</option>
+          <option value="lcars">LCARS</option>
+        </select>
+      </div>
       <p class="player-count-title">How many players?</p>
       <div class="player-count-options">
         <button
@@ -233,6 +250,6 @@
       </div>
     </div>
 
-    <script src="script.js?v=1.4"></script>
+    <script src="script.js?v=1.6"></script>
   </body>
 </html>
