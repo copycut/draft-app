@@ -24,7 +24,6 @@
   let roundIntervalId = null;
   let roundSecondsRemaining = ROUND_SECONDS;
   let roundStarted = false;
-  let audioCtx = null;
   let starfield = null;
   let pendingDeckColors = [];
   const DECK_COLORS = ["W", "U", "B", "R", "G"];
@@ -37,22 +36,71 @@
   };
   const DECK_COLORLESS_ICON = "assets/gray.svg";
 
-  function playBellSound() {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    if (!audioCtx) audioCtx = new Ctx();
+  const SOUND_FILES = {
+    defaultBell: "sounds/default-theme-bell.mp3",
+    lcarsSelected: "sounds/LCARS-theme-selected.mp3",
+    lcarsBellSequence: [
+      "sounds/LCARS sounds/hailalert_1.mp3",
+      "sounds/LCARS sounds/hailalert_2.mp3",
+      "sounds/LCARS sounds/hailbeep2_clean.mp3",
+      "sounds/LCARS sounds/hailbeep3_clean.mp3",
+      "sounds/LCARS sounds/hailbeep4_clean.mp3",
+      "sounds/LCARS sounds/hailbeep_5.mp3",
+      "sounds/LCARS sounds/hailbeep_clean.mp3",
+      "sounds/LCARS sounds/tos_com_beep_1.mp3",
+    ],
+  };
+  const audioPool = {};
+  let lcarsBellIndex = 0;
 
-    const now = audioCtx.currentTime;
-    const oscillator = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(880, now);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.3, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
-    oscillator.connect(gain).connect(audioCtx.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 1.2);
+  function getAudioElement(path) {
+    if (!audioPool[path]) {
+      const audio = new Audio(encodeURI(path));
+      audio.preload = "auto";
+      audioPool[path] = audio;
+    }
+    return audioPool[path];
+  }
+
+  function playSound(path) {
+    const audio = getAudioElement(path);
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
+
+  // iOS/Safari only allow an <audio> element to play programmatically once it
+  // has been played during a real user gesture. Call this from click handlers
+  // (Start/Resume buttons) so later timer-driven playback isn't silently blocked.
+  function unlockSounds() {
+    const allPaths = [
+      SOUND_FILES.defaultBell,
+      SOUND_FILES.lcarsSelected,
+      ...SOUND_FILES.lcarsBellSequence,
+    ];
+    allPaths.forEach((path) => {
+      const audio = getAudioElement(path);
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise
+          .then(() => {
+            audio.pause();
+            audio.currentTime = 0;
+          })
+          .catch(() => {});
+      }
+    });
+  }
+
+  function playBellSound() {
+    const isLcars = document.documentElement.dataset.theme === "lcars";
+    if (isLcars) {
+      const sequence = SOUND_FILES.lcarsBellSequence;
+      const path = sequence[lcarsBellIndex % sequence.length];
+      lcarsBellIndex += 1;
+      playSound(path);
+    } else {
+      playSound(SOUND_FILES.defaultBell);
+    }
   }
 
   function emptyState() {
@@ -437,6 +485,7 @@
   }
 
   function onRoundTimerBtnClick() {
+    unlockSounds();
     if (!roundStarted) {
       roundStarted = true;
       roundIntervalId = setInterval(tickRoundTimer, 1000);
@@ -469,6 +518,8 @@
   function setTheme(theme) {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
     applyTheme(theme);
+    unlockSounds();
+    if (theme === "lcars") playSound(SOUND_FILES.lcarsSelected);
   }
 
   function initTheme() {
@@ -713,6 +764,7 @@
   }
 
   function onDraftTimerBtnClick() {
+    unlockSounds();
     if (!draftPhaseStarted) {
       draftPhaseStarted = true;
       draftPaused = false;
