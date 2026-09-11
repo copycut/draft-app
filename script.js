@@ -71,6 +71,7 @@
   // iOS/Safari only allow an <audio> element to play programmatically once it
   // has been played during a real user gesture. Call this from click handlers
   // (Start/Resume buttons) so later timer-driven playback isn't silently blocked.
+  // Muted so the unlock itself is never audible, even if pause() lands late.
   function unlockSounds() {
     const allPaths = [
       SOUND_FILES.defaultBell,
@@ -79,14 +80,17 @@
     ];
     allPaths.forEach((path) => {
       const audio = getAudioElement(path);
+      audio.muted = true;
       const playPromise = audio.play();
+      const finish = () => {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+      };
       if (playPromise && typeof playPromise.catch === "function") {
-        playPromise
-          .then(() => {
-            audio.pause();
-            audio.currentTime = 0;
-          })
-          .catch(() => {});
+        playPromise.then(finish).catch(finish);
+      } else {
+        finish();
       }
     });
   }
