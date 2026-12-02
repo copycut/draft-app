@@ -333,6 +333,37 @@
     return state.matchLog.length > 0;
   }
 
+  // Players still taking part — dropped players keep their record and rank
+  // but are never paired again.
+  function activePlayers() {
+    return state.players.filter((p) => !p.dropped);
+  }
+
+  // Whether the next round can be generated, and the hint explaining why not.
+  function roundGenerationStatus() {
+    if (!draftStarted()) {
+      const count = state.players.length;
+      if (count !== state.draftMode) {
+        return {
+          ok: false,
+          hint: `Add exactly ${state.draftMode} players to start (currently ${count}).`,
+        };
+      }
+    } else if (activePlayers().length < 2) {
+      return {
+        ok: false,
+        hint: "Fewer than 2 players left — end the tournament.",
+      };
+    }
+    if (!latestRoundComplete()) {
+      return {
+        ok: false,
+        hint: `Enter results for round ${state.currentRound - 1} before generating the next round.`,
+      };
+    }
+    return { ok: true, hint: `Ready — generate round ${state.currentRound}.` };
+  }
+
   function statsFor(playerId) {
     let wins = 0;
     let draws = 0;
@@ -441,10 +472,11 @@
       const p2 = playerById(entry.player2Id);
       const li = document.createElement("li");
       li.className = "match-entry";
-      // Current-round matches show result buttons; past rounds are locked
-      // text that opens for correction when tapped.
+      // Current-round matches show result buttons; past rounds and forfeits
+      // are locked text that opens for correction when tapped.
       const editing = entry.id === editingMatchId;
-      const open = editing || entry.round === activeRound;
+      const open =
+        editing || (entry.round === activeRound && !entry.forfeit);
       let pairingHtml;
       if (entry.player2Id == null) {
         pairingHtml = byeResultHtml(p1);
@@ -506,8 +538,22 @@
     } else {
       const winner = [p1, p2].find((p) => p && p.id === entry.result) || null;
       outcome = `<strong>${winner ? escapeHtml(winner.name) : "?"}</strong> won`;
+      if (entry.forfeit) {
+        const dropped = playerById(entry.forfeit);
+        outcome += ` (${dropped ? escapeHtml(dropped.name) : "?"} dropped)`;
+      }
     }
     return `<button type="button" class="match-result match-edit-btn" data-edit="${entry.id}" aria-label="Correct this result">${p1Name} vs ${p2Name} — ${outcome} <span class="match-edit-icon" aria-hidden="true">✎</span></button>`;
+  }
+
+  function dropButtonHtml(player) {
+    return `<button type="button" class="btn btn-outline btn-danger btn-delete" data-action="drop" data-player="${player.id}" aria-label="Drop ${escapeHtml(player.name)}">Drop</button>`;
+  }
+
+  function playerActionHtml(player) {
+    if (!draftStarted()) return deleteButtonHtml(player);
+    if (!state.ended && !player.dropped) return dropButtonHtml(player);
+    return "";
   }
 
   function deleteButtonHtml(player) {
@@ -531,27 +577,33 @@
     const tbody = document.getElementById("players-tbody");
     tbody.innerHTML = "";
 
-    const started = draftStarted();
     const sortedPlayers = [...state.players].sort(compareByStanding);
 
     sortedPlayers.forEach((player, index) => {
       const stats = statsFor(player.id);
       const tr = document.createElement("tr");
+      tr.classList.toggle("dropped", Boolean(player.dropped));
+      const droppedTag = player.dropped
+        ? ` <span class="dropped-tag">Dropped</span>`
+        : "";
       tr.innerHTML = `
         <td>#${index + 1}</td>
-        <td>${escapeHtml(player.name)}</td>
+        <td>${escapeHtml(player.name)}${droppedTag}</td>
         <td>${deckCellHtml(player)}</td>
         <td>${stats.wins}</td>
         <td>${stats.draws}</td>
         <td>${stats.losses}</td>
         <td>${stats.points}</td>
-        <td>${started ? "" : deleteButtonHtml(player)}</td>
+        <td>${playerActionHtml(player)}</td>
       `;
       tbody.appendChild(tr);
     });
 
     tbody.querySelectorAll('button[data-action="delete"]').forEach((btn) => {
       btn.addEventListener("click", onDeletePlayerClick);
+    });
+    tbody.querySelectorAll('button[data-action="drop"]').forEach((btn) => {
+      btn.addEventListener("click", onDropPlayerClick);
     });
   }
 
@@ -563,22 +615,11 @@
     const btn = document.getElementById("generate-round-btn");
     const endBtn = document.getElementById("end-tournament-btn");
     const hint = document.getElementById("pairing-hint");
-    const count = state.players.length;
-    const validCount = count === state.draftMode;
-    const roundComplete = latestRoundComplete();
+    const status = roundGenerationStatus();
 
     endBtn.disabled = !draftStarted();
-
-    if (!validCount) {
-      btn.disabled = true;
-      hint.textContent = `Add exactly ${state.draftMode} players to start (currently ${count}).`;
-    } else if (!roundComplete) {
-      btn.disabled = true;
-      hint.textContent = `Enter results for round ${state.currentRound - 1} before generating the next round.`;
-    } else {
-      btn.disabled = false;
-      hint.textContent = `Ready — generate round ${state.currentRound}.`;
-    }
+    btn.disabled = !status.ok;
+    hint.textContent = status.hint;
 
     renderRoundTimerDigits();
     renderRoundTimerButton();
@@ -950,6 +991,7 @@
       // Correcting a locked result: always set it (never back to pending,
       // which would leave a finished round incomplete) and close the editor.
       entry.result = result;
+      delete entry.forfeit;
       editingMatchId = null;
     } else {
       entry.result = entry.result === result ? null : result;
@@ -969,6 +1011,41 @@
     renderMatchLog();
   }
 
+  function onDropPlayerClick(e) {
+    if (!draftStarted() || state.ended) return;
+
+    const playerId = e.currentTarget.dataset.player;
+    const player = playerById(playerId);
+    if (!player || player.dropped) return;
+
+    const pending = state.matchLog.filter(
+      (m) =>
+        m.result == null &&
+        m.player2Id != null &&
+        (m.player1Id === playerId || m.player2Id === playerId),
+    );
+    const forfeitText = pending
+      .map((m) => {
+        const opponent = playerById(
+          m.player1Id === playerId ? m.player2Id : m.player1Id,
+        );
+        return ` Their unfinished round ${m.round} match counts as a win for ${opponent ? opponent.name : "their opponent"}.`;
+      })
+      .join("");
+
+    showConfirmModal(
+      `Drop ${player.name}? They keep their record but won't be paired again.${forfeitText}`,
+      () => {
+        player.dropped = true;
+        pending.forEach((m) => {
+          m.result = m.player1Id === playerId ? m.player2Id : m.player1Id;
+          m.forfeit = playerId;
+        });
+        saveState();
+        renderAll();
+      },
+    );
+  }
 
   function onDeletePlayerClick(e) {
     if (draftStarted()) return;
@@ -1035,14 +1112,13 @@
 
   function onGenerateRoundClick() {
     if (state.ended) return;
-    const count = state.players.length;
-    if (count !== state.draftMode) return;
-    if (!latestRoundComplete()) return;
+    if (!roundGenerationStatus().ok) return;
 
+    const players = activePlayers();
     const { pairs, bye } =
       state.currentRound === 1
-        ? generateRandomPairs(state.players)
-        : generateStandingsPairs(state.players, state.matchLog);
+        ? generateRandomPairs(players)
+        : generateStandingsPairs(players, state.matchLog);
 
     const round = state.currentRound;
     pairs.forEach(([p1, p2]) => {

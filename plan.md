@@ -178,6 +178,14 @@ behind this screen until the organizer finishes or skips it.
   after match results reference them would corrupt the log. Since the
   tournament can only be ended after starting, this same hide also covers
   the ended state; no separate check is needed.
+- Once the tournament has started (and until it's ended), each row shows a
+  **Drop** button instead, for a player who leaves early. Behind a
+  confirmation modal, it sets `dropped: true` on the player: they keep their
+  record and stay ranked in the standings (dimmed, with a "Dropped" tag) but
+  are never paired again. If they have an unfinished match in the current
+  round, it's forfeited — the opponent is recorded as the winner and the
+  entry gets `forfeit: <dropped player's id>` so the log can show
+  "(X dropped)". There is no rejoin; dropping is one-way.
 
 ### 4. Score entry
 
@@ -226,8 +234,10 @@ Displayed prominently above the table.
 A "Generate next round pairings" button that proposes matchups for the next
 round. Disabled unless:
 
-- the roster has exactly `state.draftMode` players (see Player count
-  selection and Player management above — may be odd, see Byes below),
+- before round 1: the roster has exactly `state.draftMode` players (see
+  Player count selection and Player management above — may be odd, see Byes
+  below); from round 2 on: at least 2 players haven't dropped — only those
+  active players are paired, and an odd active count gets a bye,
   **and**
 - every match in the most recently generated round has a recorded result
   (win or draw) — pairing round N+1 by standing requires round N's points to
@@ -290,8 +300,8 @@ entered (see Score entry above) — each entry shows:
 - A "Draw" button (marks the match a draw when tapped).
 - Whichever of the three is currently active is visually highlighted;
   pending matches show no highlight.
-- Only the current round shows these buttons. Earlier rounds show
-  as locked text with a ✎ mark; tapping one opens
+- Only the current round shows these buttons. Earlier rounds (and forfeits
+  from a dropped player) show as locked text with a ✎ mark; tapping one opens
   its buttons plus Cancel so a wrong result can be corrected. In that mode,
   tapping an option always sets it (never back to pending) and closes the
   editor. Correcting a past result recomputes the standings but never
