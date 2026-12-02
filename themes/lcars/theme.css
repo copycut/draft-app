@@ -64,7 +64,8 @@
 
 [data-theme="lcars"] .btn,
 [data-theme="lcars"] button,
-[data-theme="lcars"] .theme-select {
+[data-theme="lcars"] .link-btn,
+[data-theme="lcars"] .change-theme {
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -78,15 +79,11 @@
   border: 2px solid var(--color-border);
 }
 
-[data-theme="lcars"] .theme-select {
+[data-theme="lcars"] .change-theme {
   border: none;
   font-weight: 700;
   background: var(--color-accent);
   color: var(--color-accent-text);
-}
-
-[data-theme="lcars"] .theme-select-wrap::after {
-  border-top-color: var(--color-accent-text);
 }
 
 [data-theme="lcars"] h2 {

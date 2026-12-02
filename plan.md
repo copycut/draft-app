@@ -10,14 +10,26 @@ A single-night score tracker for an in-person MTG draft, used on an iPad
 
 ## Tech stack / file structure
 
-Plain HTML/CSS/JS, no framework, no build step.
+Plain HTML/CSS/JS (ES modules), no framework, no build step.
 
-- `index.html` — markup only
-- `style.css` — styling
-- `script.js` — app logic
+- `index.html` — theme chooser (see Themes below); redirects returning users
+- `default.html`, `lcars.html` — one page per theme: layout and cosmetic
+  markup plus the `data-*` hooks the core fills and wires
+- `core/` — the theme-agnostic app: `app.js` (`boot(theme)`), state, draft,
+  tournament, timers, sounds, events, slot renderers (`core/render/`),
+  modals, `landing.js` (the chooser's redirect rule), `base.css` (shared
+  structure and the default look)
+- `themes/index.js` — the theme registry (`THEMES`: name → page + label)
+- `themes/<name>/` — `theme.css`, `theme.js` (the theme module) and the
+  theme's own assets (LCARS: `starfield.js`, `fonts/`, `sounds/`)
+- `assets/` — deck color icons (shared)
+- `sw.js` (+ `sw-range.js`) — service worker (see Deployment)
+- `tests/` — unit tests (`node --test`) and Playwright e2e specs;
+  `npm test` runs both. Dev only, like `package.json` / Vite.
 
 Must run as static files directly from GitHub Pages (no bundler, no npm
-install step required to deploy).
+install step required to deploy). Every URL is relative: the site lives
+under a sub-path (`/draft-app/`).
 
 ## Data model (localStorage)
 
@@ -75,7 +87,8 @@ the UI from localStorage if present; otherwise start empty.
 
 The very first screen, before the draft timer or any tournament UI: three
 buttons — "4 Players", "8 Players", and "Custom". Nothing else on this
-screen — no skip option, no back button (use "Clear data" to restart if the
+screen apart from a small "Change theme" link (see Themes) — no skip
+option, no back button (use "Clear data" to restart if the
 wrong count gets picked, same as any other one-way choice in this app).
 
 - The choice is stored as `state.draftMode` (any integer 2–12) and
@@ -314,10 +327,64 @@ entered (see Score entry above) — each entry shows:
   landscape from across a table.
 - Large tap targets for the win/draw buttons in the match log
   (touch-friendly, iPad-sized).
-- Base theme: Use a dark deep color for backgrounds and a bright accent color for button and highlight. Keep theme values (colors, fonts, any
-  header/logo text) isolated (e.g. CSS custom properties at the top of
-  `style.css`, or a small config block) so the app can be reskinned for a
-  different set later without touching layout/logic.
+- Base theme: Use a dark deep color for backgrounds and a bright accent color for button and highlight. Theme values (colors, fonts) are CSS
+  custom properties at the top of `core/base.css`; a theme overrides them
+  (and anything else) in its `theme.css`, without touching layout/logic.
+
+## Themes
+
+Each theme has its own page sharing the same core. The page holds the
+layout and decoration plus `data-*` hooks (`data-screen`, `data-slot`,
+`data-bind`, `data-action`, `data-visible`); the core renders and wires
+only what it finds, so functional markup (forms, tables, modals) is never
+duplicated per theme. A page links `core/base.css` then its `theme.css`
+with static `<link>`s (no flash of the wrong theme), and boots with a
+static import:
+
+```html
+<script type="module">
+  import { boot } from "./core/app.js";
+  import theme from "./themes/<name>/theme.js";
+  boot(theme);
+</script>
+```
+
+The theme module (`themes/<name>/theme.js`) exports
+`{ name, sounds, renderers?, init }`: sounds to preload (the core unlocks
+them on the first tap, for iOS), optional slot renderer overrides, and an
+`init({ events, sounds, getState })` that reacts to app events (e.g. a bell
+or an LCARS hail on `timer:expired`). Themes are presentation only: they
+read state but can't change it, and `data-action` is reserved for core
+actions (theme-only controls use their own listeners). Nothing under
+`core/` may name a theme (a unit test checks).
+
+**Adding a theme:** create `themes/<name>/` (`theme.css`, `theme.js`, any
+assets), add `<name>: { page: "<name>.html", label: "…" }` to `THEMES` in
+`themes/index.js`, copy a theme page to `<name>.html` and adjust its
+links, import, markup and decoration, then add the new files to the
+precache list in `sw.js` and bump `VERSION`. Add the page as a Playwright
+project in `playwright.config.js` so the app specs run against it.
+
+### Theme chooser (`index.html`)
+
+- One card per `THEMES` entry. Tapping a card saves the theme name
+  (`localStorage` key `mtg-draft-night-theme`) and opens its page. Each
+  theme page links "Change theme" → `index.html?choose` on the
+  player-count screen and in the tournament footer.
+- Opening `index.html` with a saved theme redirects straight to that
+  theme's page (`location.replace`, so Back doesn't bounce back), so the
+  bookmark / home-screen icon lands in the tournament.
+- No saved theme (or an unknown one) but saved tournament state (an
+  upgrade from before theme pages): redirect to `default.html` and save
+  `"default"`, so a deploy never drops a running event onto the chooser.
+- `index.html?choose` always shows the chooser; a first visit (nothing
+  saved) shows it too.
+- Opening a theme page directly also saves it as the last-used theme.
+- Switching theme mid-tournament is safe: every page reads the same saved
+  state, including running round and pick timers.
+- LCARS plays its "selected" chirp on the first tap after being chosen
+  (a one-shot `sessionStorage` flag set by the chooser and cleared by the
+  page after boot).
 
 ## Deployment
 

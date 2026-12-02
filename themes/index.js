@@ -1,6 +1,7 @@
-// The known themes. A theme lives in themes/<name>/: theme.css (loaded after
-// core/base.css) and theme.js, whose default export is the theme module the
-// page passes to boot() (core/app.js):
+// The known themes, listed by the chooser (index.html). A theme has a page
+// (<name>.html at the root) and a folder themes/<name>/ with theme.css (the
+// page links it after core/base.css) and theme.js, whose default export is
+// the theme module the page passes to boot() (core/app.js):
 //
 //   {
 //     name,                 // "default", "lcars", ...
@@ -24,6 +25,7 @@ export const DEFAULT_THEME = "default";
 // localStorage: the last chosen theme name.
 export const THEME_STORAGE_KEY = "mtg-draft-night-theme";
 
-// sessionStorage: the theme just picked in the theme <select>, set right
-// before the page reloads into it (read once by that theme's init).
+// sessionStorage: the theme just picked on the chooser, set right before it
+// opens that theme's page. The theme's init may read it (LCARS chirps on the
+// first tap); the page clears it after boot() so it never outlives that load.
 export const THEME_SWITCHED_KEY = "mtg-draft-night-theme-switched";

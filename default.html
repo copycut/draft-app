@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MTG Draft Night</title>
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="themes/default/theme.css" />
+  </head>
+  <body>
+    <section
+      id="player-count-screen"
+      class="player-count-screen"
+      data-screen="select"
+    >
+      <a class="change-theme" href="index.html?choose">Change theme</a>
+      <p class="player-count-title">How many players?</p>
+      <div class="player-count-options">
+        <button
+          class="btn btn-accent player-count-btn"
+          type="button"
+          data-action="select-count"
+          data-count="4"
+        >
+          4 Players
+          <span class="player-count-hint">2 cards/pick</span>
+        </button>
+        <button
+          class="btn btn-accent player-count-btn"
+          type="button"
+          data-action="select-count"
+          data-count="8"
+        >
+          8 Players
+          <span class="player-count-hint">1 card/pick</span>
+        </button>
+        <button
+          class="btn btn-accent player-count-btn"
+          type="button"
+          data-action="open-custom-count"
+        >
+          Custom
+          <span class="player-count-hint">2-12 players</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="draft-screen" class="draft-screen" data-screen="draft">
+      <div class="draft-progress">
+        <p class="draft-pack-pick" data-bind="draft-pack-pick">
+          Pack 1 · Pick 1 / 14
+        </p>
+        <p class="draft-phase-label" data-bind="draft-phase-label">
+          Pass to your left ←
+        </p>
+      </div>
+
+      <div class="draft-timer">
+        <span class="draft-timer-seconds" data-bind="draft-timer">40</span>
+      </div>
+
+      <div class="draft-controls">
+        <button
+          class="btn draft-timer-btn"
+          type="button"
+          data-action="toggle-draft-timer"
+        >
+          <span data-bind="draft-timer-label">Start</span>
+        </button>
+        <button
+          class="btn btn-accent draft-advance-btn"
+          type="button"
+          data-action="advance-draft"
+        >
+          <span data-bind="draft-advance-label">Next Pick</span>
+        </button>
+      </div>
+
+      <button
+        class="link-btn draft-skip-btn"
+        type="button"
+        data-action="skip-draft"
+      >
+        Skip to tournament
+      </button>
+    </section>
+
+    <div id="tournament-screen" data-screen="tournament">
+      <section class="standings" data-visible="has-standings">
+        <h2 class="tournament-title">
+          <span>Top 3</span>
+          <span class="tournament-date" data-bind="tournament-date"></span>
+        </h2>
+        <div class="podium" data-slot="podium"></div>
+      </section>
+
+      <section class="pairing-controls" data-visible="not-ended">
+        <button
+          class="btn btn-accent"
+          type="button"
+          data-action="generate-round"
+          disabled
+        >
+          Next round pairings
+        </button>
+        <div class="round-timer">
+          <span class="round-timer-seconds" data-bind="round-timer">50:00</span>
+          <button
+            class="btn round-timer-btn"
+            type="button"
+            data-action="toggle-round-timer"
+          >
+            <span data-bind="round-timer-label">Start</span>
+          </button>
+        </div>
+        <p class="hint" data-bind="pairing-hint">
+          Add exactly 4 or 8 players to start.
+        </p>
+        <button
+          class="btn btn-outline btn-danger"
+          type="button"
+          data-action="end-tournament"
+          disabled
+        >
+          End tournament
+        </button>
+      </section>
+
+      <section class="match-log-section" data-visible="has-match-log">
+        <h2>Match log</h2>
+        <ol class="match-log" data-slot="match-log"></ol>
+      </section>
+
+      <section class="players-section">
+        <h2>Players</h2>
+
+        <div data-slot="add-player-form" data-visible="roster-open"></div>
+
+        <div class="table-wrap" data-slot="players-table"></div>
+      </section>
+
+      <footer class="app-footer">
+        <button class="link-btn" type="button" data-action="clear-data">
+          Clear data
+        </button>
+        <a class="link-btn" href="index.html?choose">Change theme</a>
+      </footer>
+    </div>
+
+    <script type="module">
+      import { boot } from "./core/app.js";
+      import theme from "./themes/default/theme.js";
+      import { THEME_STORAGE_KEY, THEME_SWITCHED_KEY } from "./themes/index.js";
+
+      // Opening this page (from the chooser or a bookmark) makes it the
+      // theme index.html sends you to next time.
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme.name);
+      } catch {}
+
+      boot(theme);
+
+      // The chooser's "just picked" flag is for this load only: the theme's
+      // init (run by boot) has read it by now.
+      try {
+        sessionStorage.removeItem(THEME_SWITCHED_KEY);
+      } catch {}
+    </script>
+    <script type="module">
+      import { initServiceWorker } from "./core/sw-client.js";
+      initServiceWorker();
+    </script>
+  </body>
+</html>

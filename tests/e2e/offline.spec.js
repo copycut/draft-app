@@ -28,20 +28,28 @@ async function waitControlled(page) {
 }
 
 test("works offline after one visit", async ({ page, context }) => {
-  await openApp(page, server.url + "index.html");
+  await page.goto(server.url + "index.html");
+  await expect(page.locator(S.chooser)).toBeVisible();
   await waitControlled(page);
   await context.setOffline(true);
 
   await page.reload();
+  await expect(page.locator(S.chooser)).toBeVisible();
+  await page.locator(S.chooserCard).filter({ hasText: "LCARS" }).click();
+  await expect(page).toHaveURL(/\/lcars\.html$/);
   await expect(page.locator(S.playerCountScreen)).toBeVisible();
+  // The root URL is the chooser, which now redirects to the saved theme.
   await page.goto(server.url);
+  await expect(page).toHaveURL(/\/lcars\.html$/);
+  await expect(page.locator(S.playerCountScreen)).toBeVisible();
+  await openApp(page, server.url + "default.html");
   await expect(page.locator(S.playerCountScreen)).toBeVisible();
   await page.goto(server.url + "index.html?choose");
-  await expect(page.locator(S.playerCountScreen)).toBeVisible();
+  await expect(page.locator(S.chooser)).toBeVisible();
 });
 
 test("new version shows update bar and only reloads on tap", async ({ page }) => {
-  await openApp(page, server.url + "index.html");
+  await openApp(page, server.url + "default.html");
   await waitControlled(page);
   await chooseCount(page, 8);
   await skipDraft(page);
@@ -90,7 +98,7 @@ test("first install does not reload the page", async ({ page }) => {
   page.on("framenavigated", (f) => {
     if (f === page.mainFrame()) navigations++;
   });
-  await openApp(page, server.url + "index.html");
+  await openApp(page, server.url + "default.html");
   await waitControlled(page);
   await chooseCount(page, 8);
   await page.waitForTimeout(2000);

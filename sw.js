@@ -1,6 +1,6 @@
 importScripts("sw-range.js");
 
-const VERSION = "1.14";
+const VERSION = "1.15";
 const CACHE = `draft-app-${VERSION}`;
 
 // Update this list whenever app files are added, moved or removed
@@ -9,12 +9,15 @@ const PRECACHE = [
 // PRECACHE-START
   "./",
   "index.html",
+  "default.html",
+  "lcars.html",
   "core/app.js",
   "core/base.css",
   "core/dom.js",
   "core/draft.js",
   "core/events.js",
   "core/html.js",
+  "core/landing.js",
   "core/modals.js",
   "core/render/add-player-form.js",
   "core/render/deck-colors.js",

@@ -5,169 +5,87 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MTG Draft Night</title>
     <link rel="stylesheet" href="core/base.css" />
-    <script>
-      // Before first paint: the saved theme's stylesheet (after base.css)
-      // and its <html> marker. Keep the names in sync with themes/index.js.
-      (function () {
-        var theme = localStorage.getItem("mtg-draft-night-theme");
-        if (theme !== "default" && theme !== "lcars") theme = "default";
-        if (theme === "lcars") document.documentElement.dataset.theme = "lcars";
-        var link = document.createElement("link");
-        link.rel = "stylesheet";
-        link.href = "themes/" + theme + "/theme.css";
-        document.head.appendChild(link);
-      })();
-    </script>
+    <style>
+      .chooser {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2rem;
+        padding: 2rem;
+        text-align: center;
+      }
+
+      .chooser-title {
+        margin: 0;
+        font-size: 1.5rem;
+      }
+
+      .chooser-cards {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1.5rem;
+      }
+
+      .chooser-card {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+        width: 16rem;
+        padding: 1.25rem;
+        border-radius: var(--radius);
+        border: 2px solid var(--color-border);
+        background: var(--color-surface);
+        color: var(--color-text);
+        font: inherit;
+        font-size: 1.25rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .chooser-card:hover,
+      .chooser-card:focus-visible {
+        border-color: var(--color-accent);
+      }
+
+      /* A hint of each theme's look; a theme without one gets a plain bar. */
+      .chooser-preview {
+        height: 6rem;
+        border-radius: 6px;
+        background: var(--color-surface-raised);
+      }
+
+      [data-theme-choice="default"] .chooser-preview {
+        background:
+          linear-gradient(#a3f24e, #a3f24e) 1rem 1rem / 40% 0.9rem no-repeat,
+          linear-gradient(#49506e, #49506e) 1rem 2.6rem / 70% 0.6rem no-repeat,
+          linear-gradient(90deg, rgb(24, 32, 65), #12141c 50%, rgb(41, 18, 66));
+      }
+
+      [data-theme-choice="lcars"] .chooser-preview {
+        background:
+          linear-gradient(#eb943a, #eb943a) 0 0 / 2.5rem 100% no-repeat,
+          linear-gradient(#baa4e5, #baa4e5) 3rem 1rem / 55% 0.9rem no-repeat,
+          linear-gradient(#eb943a, #eb943a) 3rem 2.6rem / 35% 0.6rem no-repeat,
+          #000;
+        border-radius: 0 26px 0 26px;
+      }
+    </style>
   </head>
   <body>
-    <canvas id="lcars-starfield" hidden></canvas>
-
-    <section
-      id="player-count-screen"
-      class="player-count-screen"
-      data-screen="select"
-    >
-      <div class="theme-select-wrap">
-        <label for="theme-select" class="sr-only">Theme</label>
-        <select id="theme-select" class="theme-select">
-          <option value="default">Default</option>
-          <option value="lcars">LCARS</option>
-        </select>
-      </div>
-      <p class="player-count-title">How many players?</p>
-      <div class="player-count-options">
-        <button
-          class="btn btn-accent player-count-btn"
-          type="button"
-          data-action="select-count"
-          data-count="4"
-        >
-          4 Players
-          <span class="player-count-hint">2 cards/pick</span>
-        </button>
-        <button
-          class="btn btn-accent player-count-btn"
-          type="button"
-          data-action="select-count"
-          data-count="8"
-        >
-          8 Players
-          <span class="player-count-hint">1 card/pick</span>
-        </button>
-        <button
-          class="btn btn-accent player-count-btn"
-          type="button"
-          data-action="open-custom-count"
-        >
-          Custom
-          <span class="player-count-hint">2-12 players</span>
-        </button>
-      </div>
-    </section>
-
-    <section id="draft-screen" class="draft-screen" data-screen="draft">
-      <div class="draft-progress">
-        <p class="draft-pack-pick" data-bind="draft-pack-pick">
-          Pack 1 · Pick 1 / 14
-        </p>
-        <p class="draft-phase-label" data-bind="draft-phase-label">
-          Pass to your left ←
-        </p>
-      </div>
-
-      <div class="draft-timer">
-        <span class="draft-timer-seconds" data-bind="draft-timer">40</span>
-      </div>
-
-      <div class="draft-controls">
-        <button
-          class="btn draft-timer-btn"
-          type="button"
-          data-action="toggle-draft-timer"
-        >
-          <span data-bind="draft-timer-label">Start</span>
-        </button>
-        <button
-          class="btn btn-accent draft-advance-btn"
-          type="button"
-          data-action="advance-draft"
-        >
-          <span data-bind="draft-advance-label">Next Pick</span>
-        </button>
-      </div>
-
-      <button
-        class="link-btn draft-skip-btn"
-        type="button"
-        data-action="skip-draft"
-      >
-        Skip to tournament
-      </button>
-    </section>
-
-    <div id="tournament-screen" data-screen="tournament">
-      <section class="standings" data-visible="has-standings">
-        <h2 class="tournament-title">
-          <span>Top 3</span>
-          <span class="tournament-date" data-bind="tournament-date"></span>
-        </h2>
-        <div class="podium" data-slot="podium"></div>
-      </section>
-
-      <section class="pairing-controls" data-visible="not-ended">
-        <button
-          class="btn btn-accent"
-          type="button"
-          data-action="generate-round"
-          disabled
-        >
-          Next round pairings
-        </button>
-        <div class="round-timer">
-          <span class="round-timer-seconds" data-bind="round-timer">50:00</span>
-          <button
-            class="btn round-timer-btn"
-            type="button"
-            data-action="toggle-round-timer"
-          >
-            <span data-bind="round-timer-label">Start</span>
-          </button>
-        </div>
-        <p class="hint" data-bind="pairing-hint">
-          Add exactly 4 or 8 players to start.
-        </p>
-        <button
-          class="btn btn-outline btn-danger"
-          type="button"
-          data-action="end-tournament"
-          disabled
-        >
-          End tournament
-        </button>
-      </section>
-
-      <section class="match-log-section" data-visible="has-match-log">
-        <h2>Match log</h2>
-        <ol class="match-log" data-slot="match-log"></ol>
-      </section>
-
-      <section class="players-section">
-        <h2>Players</h2>
-
-        <div data-slot="add-player-form" data-visible="roster-open"></div>
-
-        <div class="table-wrap" data-slot="players-table"></div>
-      </section>
-
-      <footer class="app-footer">
-        <button class="link-btn" type="button" data-action="clear-data">
-          Clear data
-        </button>
-      </footer>
-    </div>
+    <!-- Hidden until the page knows it isn't redirecting (no flash). -->
+    <main class="chooser hidden" data-chooser>
+      <h1 class="chooser-title">Choose a theme</h1>
+      <div class="chooser-cards"></div>
+    </main>
 
     <script type="module">
-      import { boot } from "./core/app.js";
+      import { resolveLanding } from "./core/landing.js";
+      import { STORAGE_KEY } from "./core/state.js";
+      import { applyUpdate } from "./core/sw-client.js";
       import {
         THEMES,
         DEFAULT_THEME,
@@ -175,18 +93,61 @@
         THEME_SWITCHED_KEY,
       } from "./themes/index.js";
 
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      const name = Object.hasOwn(THEMES, saved) ? saved : DEFAULT_THEME;
+      function read(storage, key) {
+        try {
+          return storage.getItem(key);
+        } catch {
+          return null;
+        }
+      }
 
-      const select = document.getElementById("theme-select");
-      select.value = name;
-      select.addEventListener("change", () => {
-        localStorage.setItem(THEME_STORAGE_KEY, select.value);
-        sessionStorage.setItem(THEME_SWITCHED_KEY, select.value);
-        location.reload();
+      function write(storage, key, value) {
+        try {
+          storage.setItem(key, value);
+        } catch {}
+      }
+
+      const { redirect, saveTheme } = resolveLanding({
+        savedTheme: read(localStorage, THEME_STORAGE_KEY),
+        hasSavedState: read(localStorage, STORAGE_KEY) !== null,
+        forceChooser: new URLSearchParams(location.search).has("choose"),
+        themes: THEMES,
+        defaultTheme: DEFAULT_THEME,
       });
 
-      boot((await import(`./themes/${name}/theme.js`)).default);
+      if (saveTheme) write(localStorage, THEME_STORAGE_KEY, saveTheme);
+
+      if (redirect) {
+        // replace(): Back from the theme page leaves the app, not loops here.
+        location.replace(redirect);
+      } else {
+        const chooser = document.querySelector("[data-chooser]");
+        const cards = chooser.querySelector(".chooser-cards");
+        for (const [name, { page, label }] of Object.entries(THEMES)) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "chooser-card";
+          card.dataset.themeChoice = name;
+          const preview = document.createElement("span");
+          preview.className = "chooser-preview";
+          preview.setAttribute("aria-hidden", "true");
+          card.append(preview, label);
+          card.addEventListener("click", () => {
+            write(localStorage, THEME_STORAGE_KEY, name);
+            // Read (and cleared) by the chosen page's theme on load.
+            write(sessionStorage, THEME_SWITCHED_KEY, name);
+            location.assign(page);
+          });
+          cards.append(card);
+        }
+        chooser.classList.remove("hidden");
+      }
+
+      // The service worker's update bar (core/sw-client.js) uses the core's
+      // "apply-update" action, but this page doesn't boot the core.
+      document.addEventListener("click", (event) => {
+        if (event.target.closest('[data-action="apply-update"]')) applyUpdate();
+      });
     </script>
     <script type="module">
       import { initServiceWorker } from "./core/sw-client.js";

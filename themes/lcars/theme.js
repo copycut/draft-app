@@ -42,7 +42,7 @@ export default {
     if (canvas) createStarfield(canvas).start();
 
     // Audio can't play before a user gesture, so the chirp waits for the
-    // first tap after the reload into this theme.
+    // first tap after the chooser opened this page.
     if (takeSwitchedFlag()) sounds.onFirstUnlock(() => sounds.play(SELECTED));
   },
 };

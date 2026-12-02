@@ -266,40 +266,19 @@ section {
   position: relative;
 }
 
-.theme-select-wrap {
+/* "Change theme" link (to the chooser), top-right of the select screen. */
+.change-theme {
   position: absolute;
   top: 1rem;
   right: 1rem;
-}
-
-.theme-select {
-  appearance: none;
-  -webkit-appearance: none;
-  font: inherit;
   font-size: 0.75rem;
   font-weight: 600;
-  min-width: 7rem;
-  padding: 0.45rem 2rem 0.45rem 0.9rem;
+  padding: 0.45rem 0.9rem;
   border-radius: 999px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-raised);
   color: var(--color-text);
-  cursor: pointer;
-  min-height: 0;
-}
-
-.theme-select-wrap::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 0.85rem;
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid var(--color-text-dim);
-  transform: translateY(-50%);
-  pointer-events: none;
+  text-decoration: none;
 }
 
 html[data-draft-timer="expired"] #draft-screen {
@@ -830,6 +809,7 @@ table td:first-child {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  gap: 1rem;
 }
 
 .link-btn {
@@ -842,12 +822,20 @@ table td:first-child {
   padding: 0.5rem;
 }
 
+/* A link styled like the footer's buttons (which use the browser's control
+   font, not the body font). */
+a.link-btn {
+  font-family: system-ui, sans-serif;
+  line-height: normal;
+}
+
 .link-btn:hover {
   color: var(--color-text);
 }
 
 @media print {
-  [data-action="clear-data"] {
+  [data-action="clear-data"],
+  a[href="index.html?choose"] {
     display: none;
   }
 }

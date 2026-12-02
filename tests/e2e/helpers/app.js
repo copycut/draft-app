@@ -1,4 +1,6 @@
 // The only place e2e selectors live. Specs go through these helpers.
+import { test } from "@playwright/test";
+
 export const S = {
   playerCountScreen: 'body [data-screen="select"]',
   count4: '[data-action="select-count"][data-count="4"]',
@@ -33,6 +35,7 @@ export const S = {
   entryCancelEdit: '[data-action="cancel-edit-result"]',
   rowDropBtn: '[data-action="drop-player"]',
   rowDeleteBtn: '[data-action="delete-player"]',
+  rowDroppedTag: ".dropped-tag",
   matchBye: '[data-slot="match-log"] .match-bye',
   playerNameInput: '[data-form="add-player"] input[name="player-name"]',
   playerDeckInput: '[data-form="add-player"] input[name="deck-name"]',
@@ -47,8 +50,12 @@ export const S = {
   confirmOk: '[data-action="modal-confirm"]',
   updateBar: ".update-bar",
   updateBarReload: '.update-bar [data-action="apply-update"]',
-  // Set on <html> by the core's first render (the theme is loaded async).
+  // Set on <html> by the core's first render.
   appReady: "html[data-screen]",
+  // Theme pages and the chooser (index.html).
+  changeThemeLink: 'a[href="index.html?choose"]',
+  chooser: "[data-chooser]",
+  chooserCard: "[data-chooser] [data-theme-choice]",
   // Test-only page with just the required hooks (tests/fixtures).
   minimalPage: "tests/fixtures/minimal.html",
   unknownAction: '[data-action="not-a-core-action"]',
@@ -59,8 +66,17 @@ const POINTS_CELL = 6;
 
 const STORAGE_KEY = "mtg-draft-night";
 const THEME_STORAGE_KEY = "mtg-draft-night-theme";
+const THEME_SWITCHED_KEY = "mtg-draft-night-theme-switched";
 
-export async function openApp(page, path = "index.html") {
+// The theme page the current project runs the app specs against (project
+// option `appPage` in playwright.config.js, or APP_PAGE in the environment).
+export function appPage() {
+  return (
+    process.env.APP_PAGE ?? test.info().project.use.appPage ?? "default.html"
+  );
+}
+
+export async function openApp(page, path = appPage()) {
   await page.goto(path);
   await page.locator(S.appReady).waitFor({ state: "attached" });
 }
@@ -72,6 +88,30 @@ export async function useTheme(page, name) {
     ([key, value]) => localStorage.setItem(key, value),
     [THEME_STORAGE_KEY, name],
   );
+}
+
+// Seeds the saved tournament state before the first page load (kept as is on
+// later navigations, so the app's own saves survive). Call before goto.
+export async function seedState(page, state) {
+  await page.addInitScript(
+    ([key, json]) => {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, json);
+    },
+    [STORAGE_KEY, JSON.stringify(state)],
+  );
+}
+
+export async function savedTheme(page) {
+  return page.evaluate((key) => localStorage.getItem(key), THEME_STORAGE_KEY);
+}
+
+export async function themeSwitchedFlag(page) {
+  return page.evaluate((key) => sessionStorage.getItem(key), THEME_SWITCHED_KEY);
+}
+
+// The chooser card for a theme, by its label ("Default", "LCARS").
+export function chooserCard(page, label) {
+  return page.locator(S.chooserCard).filter({ hasText: label });
 }
 
 // Records the src of every audible <audio> play() into window.__played

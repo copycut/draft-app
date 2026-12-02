@@ -6,7 +6,7 @@ import {
   addPlayers,
   generateRound,
   text,
-  useTheme,
+  appPage,
   recordPlayedSounds,
   playedSounds,
   S,
@@ -134,9 +134,9 @@ test("wake lock follows running timers", async ({ page }) => {
 });
 
 test("LCARS plays a different hail on each timer expiry", async ({ page }) => {
+  test.skip(appPage() !== "lcars.html", "LCARS page only");
   await page.clock.install({ time: 1_700_000_000_000 });
   await page.clock.pauseAt(1_700_000_001_000);
-  await useTheme(page, "lcars");
   await recordPlayedSounds(page);
   await openApp(page);
   await chooseCount(page, 8);
