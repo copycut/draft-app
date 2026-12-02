@@ -36,6 +36,8 @@ import {
   dropPlayer,
 } from "./tournament.js";
 import { escapeHtml } from "./html.js";
+import { createSoundPlayer } from "./sounds.js";
+import { createTicker } from "./ticker.js";
 
 let state = loadState();
 let animatePodiumNextRender = false;
@@ -45,10 +47,6 @@ let animatePodiumNextRender = false;
 let draftTimer = newTimer(0);
 let draftPhaseChanged = true;
 let editingMatchId = null; // a locked match-log entry currently opened for correction
-let tickIntervalId = null;
-let wakeLock = null;
-let wakeLockPending = false;
-let wakeLockWanted = false;
 let starfield = null;
 let pendingDeckColors = [];
 const DECK_COLORS = ["W", "U", "B", "R", "G"];
@@ -75,50 +73,12 @@ const SOUND_FILES = {
     "sounds/LCARS sounds/tos_com_beep_1.mp3",
   ],
 };
-const audioPool = {};
+const sounds = createSoundPlayer([
+  SOUND_FILES.defaultBell,
+  SOUND_FILES.lcarsSelected,
+  ...SOUND_FILES.lcarsBellSequence,
+]);
 let lcarsBellIndex = 0;
-
-function getAudioElement(path) {
-  if (!audioPool[path]) {
-    const audio = new Audio(encodeURI(path));
-    audio.preload = "auto";
-    audioPool[path] = audio;
-  }
-  return audioPool[path];
-}
-
-function playSound(path) {
-  const audio = getAudioElement(path);
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
-}
-
-// iOS/Safari only allow an <audio> element to play programmatically once it
-// has been played during a real user gesture. Call this from click handlers
-// (Start/Resume buttons) so later timer-driven playback isn't silently blocked.
-// Muted so the unlock itself is never audible, even if pause() lands late.
-function unlockSounds() {
-  const allPaths = [
-    SOUND_FILES.defaultBell,
-    SOUND_FILES.lcarsSelected,
-    ...SOUND_FILES.lcarsBellSequence,
-  ];
-  allPaths.forEach((path) => {
-    const audio = getAudioElement(path);
-    audio.muted = true;
-    const playPromise = audio.play();
-    const finish = () => {
-      audio.pause();
-      audio.currentTime = 0;
-      audio.muted = false;
-    };
-    if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.then(finish).catch(finish);
-    } else {
-      finish();
-    }
-  });
-}
 
 function playBellSound() {
   const isLcars = document.documentElement.dataset.theme === "lcars";
@@ -126,85 +86,29 @@ function playBellSound() {
     const sequence = SOUND_FILES.lcarsBellSequence;
     const path = sequence[lcarsBellIndex % sequence.length];
     lcarsBellIndex += 1;
-    playSound(path);
+    sounds.play(path);
   } else {
-    playSound(SOUND_FILES.defaultBell);
+    sounds.play(SOUND_FILES.defaultBell);
   }
 }
 
-function anyTimerRunning() {
-  return timerRunning(draftTimer) || timerRunning(state.roundTimer);
-}
-
-// Runs a single ticker while any timer is running, and holds a screen wake
-// lock for exactly that time.
-function syncTicker() {
-  const running = anyTimerRunning();
-  if (running && tickIntervalId === null) {
-    tickIntervalId = setInterval(tick, 250);
-  } else if (!running && tickIntervalId !== null) {
-    clearInterval(tickIntervalId);
-    tickIntervalId = null;
-  }
-  void syncWakeLock(running);
-}
-
-function tick() {
-  if (timerRunning(draftTimer) && timerRemaining(draftTimer) === 0) {
-    timerPause(draftTimer);
-    renderDraftTimerButton();
-    playBellSound();
-  }
-  if (
-    timerRunning(state.roundTimer) &&
-    timerRemaining(state.roundTimer) === 0
-  ) {
-    timerPause(state.roundTimer);
-    saveState(state);
-    renderRoundTimerButton();
-    playBellSound();
-  }
-  renderDraftTimerDigits();
-  renderRoundTimerDigits();
-  syncTicker();
-}
-
-// ---- Screen wake lock ----
-// Keeps the iPad from auto-locking while a countdown is running. The
-// browser drops the lock whenever the page is hidden, so it's re-requested
-// on visibilitychange. Silently does nothing where unsupported.
-
-async function syncWakeLock(wanted) {
-  wakeLockWanted = wanted;
-  if (!("wakeLock" in navigator)) return;
-
-  if (!wanted) {
-    if (wakeLock) {
-      const lock = wakeLock;
-      wakeLock = null;
-      lock.release().catch(() => {});
+const ticker = createTicker({
+  timers: () => ({ draft: draftTimer, round: state.roundTimer }),
+  onRender() {
+    renderDraftTimerDigits();
+    renderRoundTimerDigits();
+  },
+  onExpire(name) {
+    if (name === "draft") {
+      renderDraftTimerButton();
+    } else {
+      saveState(state);
+      renderRoundTimerButton();
     }
-    return;
-  }
-
-  if (wakeLock || wakeLockPending || document.visibilityState !== "visible")
-    return;
-  wakeLockPending = true;
-  try {
-    const lock = await navigator.wakeLock.request("screen");
-    lock.addEventListener("release", () => {
-      if (wakeLock === lock) wakeLock = null;
-    });
-    wakeLock = lock;
-    if (!wakeLockWanted) void syncWakeLock(false);
-  } catch {
-    // Denied (e.g. low battery mode) — the timers still work, the screen
-    // just may auto-lock. Nothing useful to report to the organizer.
-    wakeLock = null;
-  } finally {
-    wakeLockPending = false;
-  }
-}
+    playBellSound();
+  },
+});
+const syncTicker = ticker.sync;
 
 // ---- Rendering ----
 
@@ -453,7 +357,7 @@ function timerButtonLabel(timer) {
 }
 
 function onRoundTimerBtnClick() {
-  unlockSounds();
+  sounds.unlock();
   toggleTimer(state.roundTimer);
   saveState(state);
   renderRoundTimerButton();
@@ -481,8 +385,8 @@ function applyTheme(theme) {
 function setTheme(theme) {
   localStorage.setItem(THEME_STORAGE_KEY, theme);
   applyTheme(theme);
-  unlockSounds();
-  if (theme === "lcars") playSound(SOUND_FILES.lcarsSelected);
+  sounds.unlock();
+  if (theme === "lcars") sounds.play(SOUND_FILES.lcarsSelected);
 }
 
 function initTheme() {
@@ -686,7 +590,7 @@ function renderDraftTimerButton() {
 }
 
 function onDraftTimerBtnClick() {
-  unlockSounds();
+  sounds.unlock();
   toggleTimer(draftTimer);
   renderDraftTimerButton();
   syncTicker();
@@ -1008,13 +912,6 @@ document
 document
   .getElementById("custom-count-confirm")
   .addEventListener("click", onCustomCountConfirmClick);
-
-// Coming back from a locked screen or another tab: catch the countdowns up
-// straight away (ringing if one ran out meanwhile) and re-take the wake
-// lock, which the browser released while the page was hidden.
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") tick();
-});
 
 renderAll();
 syncTicker(); // resumes a round timer that was running before a reload
