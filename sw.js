@@ -12,6 +12,7 @@ const PRECACHE = [
   "core/app.js",
   "core/dom.js",
   "core/draft.js",
+  "core/events.js",
   "core/html.js",
   "core/modals.js",
   "core/render/add-player-form.js",

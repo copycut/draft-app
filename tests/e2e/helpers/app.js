@@ -158,3 +158,41 @@ export async function savedState(page) {
     STORAGE_KEY,
   );
 }
+
+// Records every `draftapp:*` event into window.__events as { name, detail }.
+// Call before openApp (it is an init script).
+const APP_EVENT_NAMES = [
+  "screen:changed",
+  "draft:phase-changed",
+  "timer:started",
+  "timer:paused",
+  "timer:resumed",
+  "timer:tick",
+  "timer:expired",
+  "round:generated",
+  "result:changed",
+  "player:added",
+  "player:deleted",
+  "player:dropped",
+  "tournament:ended",
+  "data:cleared",
+];
+
+export async function recordAppEvents(page) {
+  await page.addInitScript((names) => {
+    window.__events = [];
+    for (const name of names) {
+      document.addEventListener(`draftapp:${name}`, (e) =>
+        window.__events.push({ name, detail: e.detail }),
+      );
+    }
+  }, APP_EVENT_NAMES);
+}
+
+export async function appEvents(page, name) {
+  return page.evaluate(
+    (n) =>
+      window.__events.filter((e) => !n || e.name === n).map((e) => e.detail),
+    name ?? null,
+  );
+}

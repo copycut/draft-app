@@ -40,6 +40,7 @@ import { render as renderPlayersTable } from "./render/players-table.js";
 import { render as renderAddPlayerForm } from "./render/add-player-form.js";
 import { createSoundPlayer } from "./sounds.js";
 import { createTicker } from "./ticker.js";
+import { createEventBus } from "./events.js";
 import {
   bindText,
   setVisible,
@@ -63,6 +64,40 @@ let draftPhaseChanged = true;
 let editingMatchId = null; // a locked match-log entry currently opened for correction
 let starfield = null;
 let pendingDeckColors = []; // deck colors picked in the add-player form
+
+// Themes (and tests) listen to what the core does; see core/events.js.
+const events = createEventBus();
+const lastTick = { draft: null, round: null };
+
+function emitScreenChange(from) {
+  if (from !== state.screen) {
+    events.emit("screen:changed", { from, to: state.screen });
+  }
+}
+
+// Emits timer:started / timer:resumed / timer:paused for a user toggle.
+function emitTimerToggle(name, timer, wasStarted, wasRunning) {
+  lastTick[name] = timerRemaining(timer); // the current second isn't a tick
+  if (wasRunning) events.emit("timer:paused", { timer: name });
+  else {
+    events.emit(wasStarted ? "timer:resumed" : "timer:started", {
+      timer: name,
+    });
+  }
+}
+
+function timerFlags(timer) {
+  return { started: timer.started, running: timerRunning(timer) };
+}
+
+function emitTick(name, timer) {
+  const remaining = timerRemaining(timer);
+  // Idle timers don't tick; an expired one gets its final 0.
+  if (!timerRunning(timer) && remaining !== 0) return;
+  if (remaining === lastTick[name]) return;
+  lastTick[name] = remaining;
+  events.emit("timer:tick", { timer: name, remaining });
+}
 
 // Default slot renderers: render(state, ctx) -> HTML string.
 const renderers = {
@@ -110,6 +145,8 @@ const ticker = createTicker({
   onRender() {
     renderDraftTimerDigits();
     renderRoundTimerDigits();
+    emitTick("draft", draftTimer);
+    emitTick("round", state.roundTimer);
   },
   onExpire(name) {
     if (name === "draft") {
@@ -119,6 +156,7 @@ const ticker = createTicker({
       renderRoundTimerButton();
     }
     playBellSound();
+    events.emit("timer:expired", { timer: name });
   },
 });
 const syncTicker = ticker.sync;
@@ -206,10 +244,12 @@ function timerButtonLabel(timer) {
 
 function onRoundTimerBtnClick() {
   sounds.unlock();
+  const { started, running } = timerFlags(state.roundTimer);
   toggleTimer(state.roundTimer);
   saveState(state);
   renderRoundTimerButton();
   syncTicker();
+  emitTimerToggle("round", state.roundTimer, started, running);
 }
 
 function applyTheme(theme) {
@@ -431,13 +471,16 @@ function renderDraftTimerButton() {
 
 function onDraftTimerBtnClick() {
   sounds.unlock();
+  const { started, running } = timerFlags(draftTimer);
   toggleTimer(draftTimer);
   renderDraftTimerButton();
   syncTicker();
+  emitTimerToggle("draft", draftTimer, started, running);
 }
 
 function onDraftAdvanceClick() {
   const d = state.draft;
+  const fromScreen = state.screen;
   if (d.phase === "pick" && d.pick < picksPerPack(state.draftMode)) {
     d.pick += 1;
   } else if (d.phase === "pick") {
@@ -452,6 +495,10 @@ function onDraftAdvanceClick() {
   draftPhaseChanged = true;
   saveState(state);
   renderAll();
+  emitScreenChange(fromScreen);
+  if (state.screen === "draft") {
+    events.emit("draft:phase-changed", { ...state.draft });
+  }
 }
 
 async function onSkipDraftClick() {
@@ -459,12 +506,15 @@ async function onSkipDraftClick() {
     "Skip the pick timer and jump straight to the tournament screen?",
   );
   if (!ok) return;
+  const from = state.screen;
   state.screen = "tournament";
   saveState(state);
   renderAll();
+  emitScreenChange(from);
 }
 
 function onSelectPlayerCountClick(mode) {
+  const from = state.screen;
   state.draftMode = mode;
   state.screen = "draft";
   state.draft = { pack: 1, pick: 1, phase: "pick" };
@@ -472,6 +522,7 @@ function onSelectPlayerCountClick(mode) {
   draftPhaseChanged = true;
   saveState(state);
   renderAll();
+  emitScreenChange(from);
 }
 
 async function onOpenCustomCountClick() {
@@ -485,6 +536,7 @@ function onSetResultClick(el) {
   const entry = matchById(state, el.dataset.match);
   if (!entry) return;
   const result = el.dataset.result;
+  const previous = entry.result ?? null;
 
   if (entry.id === editingMatchId) {
     // Correcting a locked result: always set it (never back to pending,
@@ -498,6 +550,11 @@ function onSetResultClick(el) {
 
   saveState(state);
   renderAll();
+  events.emit("result:changed", {
+    matchId: entry.id,
+    result: entry.result,
+    previous,
+  });
 }
 
 function onEditResultClick(el) {
@@ -535,6 +592,7 @@ async function onDropPlayerClick(el) {
   dropPlayer(state, playerId);
   saveState(state);
   renderAll();
+  events.emit("player:dropped", { playerId });
 }
 
 async function onDeletePlayerClick(el) {
@@ -548,6 +606,7 @@ async function onDeletePlayerClick(el) {
   state.players = state.players.filter((p) => p.id !== playerId);
   saveState(state);
   renderAll();
+  events.emit("player:deleted", { playerId });
 }
 
 function onAddPlayerSubmit(form) {
@@ -559,8 +618,9 @@ function onAddPlayerSubmit(form) {
   const deck = deckInput.value.trim();
   if (!name || !deck) return;
 
+  const playerId = newId();
   state.players.push({
-    id: newId(),
+    id: playerId,
     name,
     deck,
     colors: [...pendingDeckColors],
@@ -571,6 +631,7 @@ function onAddPlayerSubmit(form) {
 
   saveState(state);
   renderAll();
+  events.emit("player:added", { playerId });
 }
 
 function onToggleDeckColorClick(el) {
@@ -601,6 +662,11 @@ function onGenerateRoundClick() {
   saveState(state);
   animatePodiumNextRender = true;
   renderAll();
+  events.emit("round:generated", {
+    round: state.currentRound - 1,
+    pairs: generated.pairs.map(([p1, p2]) => [p1.id, p2.id]),
+    bye: generated.bye ? generated.bye.id : null,
+  });
 }
 
 async function onEndTournamentClick() {
@@ -616,6 +682,7 @@ async function onEndTournamentClick() {
   saveState(state);
   animatePodiumNextRender = true;
   renderAll();
+  events.emit("tournament:ended");
 }
 
 // ---- Clear data ----
@@ -625,12 +692,15 @@ async function onClearDataClick() {
     "Clear all draft night data? This cannot be undone.",
   );
   if (!ok) return;
+  const from = state.screen;
   localStorage.removeItem(STORAGE_KEY);
   state = emptyState();
   draftPhaseChanged = true;
   editingMatchId = null;
   syncTicker();
   renderAll();
+  emitScreenChange(from);
+  events.emit("data:cleared");
 }
 
 // ---- Init ----
