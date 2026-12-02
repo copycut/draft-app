@@ -9,6 +9,7 @@ import {
   appPage,
   recordPlayedSounds,
   playedSounds,
+  confirm,
   S,
 } from "./helpers/app.js";
 
@@ -99,6 +100,25 @@ test("round timer survives reloads", async ({ page }) => {
   await page.reload();
   expect(await text(page, "roundTimer")).toBe("0:00");
   await expect(page.locator(S.roundTimerBtn)).toBeDisabled();
+});
+
+test("ending the tournament clears the running round-timer state", async ({
+  page,
+}) => {
+  await openApp(page);
+  await chooseCount(page, 8);
+  await skipDraft(page);
+  await addPlayers(page, 8);
+  await generateRound(page);
+  await page.locator(S.roundTimerBtn).click();
+  await expect(page.locator("html")).toHaveAttribute("data-round-timer", "running");
+
+  await page.locator(S.endTournament).click();
+  await confirm(page);
+  await expect(page.locator("html")).toHaveAttribute("data-round-timer", "paused");
+  await page.reload();
+  await page.locator(S.appReady).waitFor({ state: "attached" });
+  await expect(page.locator("html")).toHaveAttribute("data-round-timer", "paused");
 });
 
 test("wake lock follows running timers", async ({ page }) => {

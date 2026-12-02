@@ -162,6 +162,9 @@ function renderPairingControls() {
   setVisible("not-ended", !state.ended);
   // Latest generated round; kept after the tournament ends.
   bindText("current-round", draftStarted(state) ? state.currentRound - 1 : "");
+  // Set before the early return, so an ended tournament never keeps
+  // <html data-round-timer="running">.
+  setRootState({ "round-timer": timerStatus(state.roundTimer) });
   if (state.ended) return;
 
   const status = roundGenerationStatus(state);
