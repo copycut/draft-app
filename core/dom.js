@@ -43,18 +43,56 @@ export function setActionDisabled(action, disabled) {
 
 // Replaces the content of every [data-slot=name]. What the user typed into
 // named text fields is not part of the rendered markup, so it is carried
-// over to the fields of the same name (with focus and caret) in the new
-// content.
+// over to the fields of the same name (with caret) in the new content.
+// Focus follows too: to the field of the same name, or to the control with
+// the same action and identifying data-* params.
 export function fillSlot(name, html) {
   for (const el of all(`[data-slot="${name}"]`)) {
     const typed = typedFields(el);
+    const focusKey = el.contains(document.activeElement)
+      ? controlKey(document.activeElement)
+      : null;
     el.innerHTML = html;
+    if (focusKey) refocus(el, focusKey);
     restoreTypedFields(el, typed);
   }
 }
 
-const TEXT_FIELDS =
-  "input[name]:not([type=checkbox]):not([type=radio]), textarea[name]";
+// Fields a user types into (an <input> without a type is a text input).
+const TEXT_FIELDS = [
+  "input[name]:not([type])",
+  ...["text", "search", "email", "tel", "url"].map(
+    (type) => `input[name][type=${type}]`,
+  ),
+  "textarea[name]",
+].join(", ");
+
+// Params that tell apart several controls with the same action.
+const CONTROL_PARAMS = ["color", "match", "result", "player", "count"];
+
+function controlKey(el) {
+  if (el.matches(TEXT_FIELDS)) return { field: el.name };
+  if (!el.dataset.action) return null;
+  return {
+    action: el.dataset.action,
+    params: CONTROL_PARAMS.map((p) => el.dataset[p] ?? null),
+  };
+}
+
+function refocus(container, key) {
+  const match = [...container.querySelectorAll("[name], [data-action]")].find(
+    (candidate) => {
+      const k = controlKey(candidate);
+      if (!k) return false;
+      if (key.field != null) return k.field === key.field;
+      return (
+        k.action === key.action &&
+        k.params.every((value, i) => value === key.params[i])
+      );
+    },
+  );
+  match?.focus();
+}
 
 function typedFields(container) {
   const fields = [];
@@ -64,7 +102,6 @@ function typedFields(container) {
     fields.push({
       name: field.name,
       value: field.value,
-      focused,
       selection: focused ? selectionOf(field) : null,
     });
   }
@@ -72,16 +109,15 @@ function typedFields(container) {
 }
 
 function restoreTypedFields(container, fields) {
-  for (const { name, value, focused, selection } of fields) {
+  for (const { name, value, selection } of fields) {
     const field = [...container.querySelectorAll(TEXT_FIELDS)].find(
       (f) => f.name === name,
     );
     if (!field) continue;
     field.value = value;
-    if (focused) {
-      field.focus();
+    if (selection) {
       try {
-        if (selection) field.setSelectionRange(...selection);
+        field.setSelectionRange(...selection);
       } catch {
         // input types without a caret
       }

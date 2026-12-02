@@ -82,3 +82,25 @@ test("add-player form keeps typing and deck colors across re-renders", async ({
   await expect(blue).toHaveAttribute("aria-pressed", "false");
   await expect(black).toHaveAttribute("aria-pressed", "false");
 });
+
+test("deck-color toggle keeps keyboard focus", async ({ page }) => {
+  await openApp(page);
+  await chooseCount(page, 4);
+  await skipDraft(page);
+
+  const blue = page
+    .locator(S.deckColorBtn)
+    .filter({ has: page.locator('img[alt="U"]') });
+  await blue.focus();
+  await page.keyboard.press("Space");
+  await expect(blue).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.activeElement?.dataset.color)).toBe(
+    "U",
+  );
+
+  await page.keyboard.press("Space");
+  await expect(blue).toHaveAttribute("aria-pressed", "false");
+  expect(await page.evaluate(() => document.activeElement?.dataset.color)).toBe(
+    "U",
+  );
+});
