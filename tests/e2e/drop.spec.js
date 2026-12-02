@@ -9,6 +9,7 @@ import {
   confirm,
   text,
   savedState,
+  playerRow,
   S,
 } from "./helpers/app.js";
 
@@ -24,7 +25,7 @@ test("drop forfeits pending match and excludes player", async ({ page }) => {
   await finishRound(page);
   await generateRound(page);
 
-  const dropRow = (name) => page.locator(S.playerRow).filter({ hasText: name });
+  const dropRow = (name) => playerRow(page, name);
   const dropPlayer = async (name) => {
     await dropRow(name).locator(S.rowDropBtn).click();
     await confirm(page);

@@ -18,6 +18,7 @@ import {
   timerRemaining,
   timerPause,
   toggleTimer,
+  timerStatus,
 } from "./timers.js";
 import {
   playerById,
@@ -38,6 +39,16 @@ import {
 import { escapeHtml } from "./html.js";
 import { createSoundPlayer } from "./sounds.js";
 import { createTicker } from "./ticker.js";
+import {
+  bindText,
+  setVisible,
+  showScreen,
+  setRootState,
+  setActionDisabled,
+  installActions,
+} from "./dom.js";
+import { confirmModal, askPlayerCount, modalActions } from "./modals.js";
+import { applyUpdate } from "./sw-client.js";
 
 let state = loadState();
 let animatePodiumNextRender = false;
@@ -123,16 +134,14 @@ function renderAll() {
 }
 
 function renderPodium() {
-  const section = document.getElementById("standings-section");
   const podium = document.getElementById("podium");
   const shouldAnimate = animatePodiumNextRender;
   animatePodiumNextRender = false;
   podium.innerHTML = "";
-  document.getElementById("tournament-date").textContent =
-    state.tournamentDate || "";
+  bindText("tournament-date", state.tournamentDate || "");
 
   const hasStandings = state.players.length > 0 && hasAnyResult(state);
-  section.classList.toggle("hidden", !hasStandings);
+  setVisible("has-standings", hasStandings);
   if (!hasStandings) return;
 
   const top3 = [...state.players].sort(compareByStanding(state)).slice(0, 3);
@@ -153,9 +162,8 @@ function renderPodium() {
 }
 
 function renderMatchLog() {
-  const section = document.getElementById("match-log-section");
   const hasLog = state.matchLog.length > 0 && !state.ended;
-  section.classList.toggle("hidden", !hasLog);
+  setVisible("has-match-log", hasLog);
   if (!hasLog) return;
 
   const log = document.getElementById("match-log");
@@ -294,28 +302,16 @@ function renderPlayersTable() {
     `;
     tbody.appendChild(tr);
   });
-
-  tbody.querySelectorAll('button[data-action="delete"]').forEach((btn) => {
-    btn.addEventListener("click", onDeletePlayerClick);
-  });
-  tbody.querySelectorAll('button[data-action="drop"]').forEach((btn) => {
-    btn.addEventListener("click", onDropPlayerClick);
-  });
 }
 
 function renderPairingControls() {
-  const section = document.getElementById("pairing-controls-section");
-  section.classList.toggle("hidden", state.ended);
+  setVisible("not-ended", !state.ended);
   if (state.ended) return;
 
-  const btn = document.getElementById("generate-round-btn");
-  const endBtn = document.getElementById("end-tournament-btn");
-  const hint = document.getElementById("pairing-hint");
   const status = roundGenerationStatus(state);
-
-  endBtn.disabled = !draftStarted(state);
-  btn.disabled = !status.ok;
-  hint.textContent = status.hint;
+  setActionDisabled("end-tournament", !draftStarted(state));
+  setActionDisabled("generate-round", !status.ok);
+  bindText("pairing-hint", status.hint);
 
   renderRoundTimerDigits();
   renderRoundTimerButton();
@@ -332,23 +328,19 @@ function resetRoundTimer() {
 
 function renderRoundTimerDigits() {
   const remaining = timerRemaining(state.roundTimer);
-  const expired = remaining <= 0;
   const minutes = Math.floor(remaining / 60);
   const seconds = remaining % 60;
-  document.getElementById("round-timer-seconds").textContent =
-    `${minutes}:${String(seconds).padStart(2, "0")}`;
-  document
-    .getElementById("round-timer-seconds")
-    .classList.toggle("expired", expired);
-  document
-    .getElementById("pairing-controls-section")
-    .classList.toggle("expired", expired);
+  bindText("round-timer", `${minutes}:${String(seconds).padStart(2, "0")}`);
+  setRootState({ "round-timer": timerStatus(state.roundTimer) });
 }
 
 function renderRoundTimerButton() {
-  const btn = document.getElementById("round-timer-btn");
-  btn.textContent = timerButtonLabel(state.roundTimer);
-  btn.disabled = timerRemaining(state.roundTimer) <= 0;
+  bindText("round-timer-label", timerButtonLabel(state.roundTimer));
+  setActionDisabled(
+    "toggle-round-timer",
+    timerRemaining(state.roundTimer) <= 0,
+  );
+  setRootState({ "round-timer": timerStatus(state.roundTimer) });
 }
 
 function timerButtonLabel(timer) {
@@ -365,8 +357,7 @@ function onRoundTimerBtnClick() {
 }
 
 function renderAddPlayerForm() {
-  const form = document.getElementById("add-player-form");
-  form.classList.toggle("hidden", draftStarted(state));
+  setVisible("roster-open", !draftStarted(state));
 }
 
 function applyTheme(theme) {
@@ -513,19 +504,17 @@ function createStarfield() {
 }
 
 function renderScreens() {
-  document
-    .getElementById("player-count-screen")
-    .classList.toggle("hidden", state.screen !== "select");
-  document
-    .getElementById("draft-screen")
-    .classList.toggle("hidden", state.screen !== "draft");
-  document
-    .getElementById("tournament-screen")
-    .classList.toggle("hidden", state.screen !== "tournament");
+  showScreen(state.screen);
+  setRootState({
+    screen: state.screen,
+    "draft-phase": state.screen === "draft" ? state.draft.phase : null,
+    ended: state.ended ? "" : null,
+  });
 
   if (state.screen !== "draft" && timerRunning(draftTimer)) {
     timerPause(draftTimer);
     syncTicker();
+    renderDraftTimerButton();
   }
 }
 
@@ -534,26 +523,28 @@ function renderDraftScreen() {
 
   const { pack, pick, phase } = state.draft;
   const totalPicks = picksPerPack(state.draftMode);
-  document.getElementById("draft-pack-pick").textContent =
+  bindText(
+    "draft-pack-pick",
     phase === "pick"
       ? `Pack ${pack} · Pick ${pick} / ${totalPicks}`
-      : `Pack ${pack} · Review`;
-  document.getElementById("draft-phase-label").textContent =
-    phase === "pick" ? PASS_DIRECTION[pack] : "Review your pack";
-  document
-    .getElementById("draft-timer-seconds")
-    .classList.toggle("review", phase === "review");
+      : `Pack ${pack} · Review`,
+  );
+  bindText(
+    "draft-phase-label",
+    phase === "pick" ? PASS_DIRECTION[pack] : "Review your pack",
+  );
 
-  const advanceBtn = document.getElementById("draft-advance-btn");
+  let advanceLabel;
   if (phase === "pick" && pick < totalPicks) {
-    advanceBtn.textContent = "Next Pick";
+    advanceLabel = "Next Pick";
   } else if (phase === "pick") {
-    advanceBtn.textContent = "Start Review";
+    advanceLabel = "Start Review";
   } else if (pack < 3) {
-    advanceBtn.textContent = `Start Pack ${pack + 1}`;
+    advanceLabel = `Start Pack ${pack + 1}`;
   } else {
-    advanceBtn.textContent = "Start Tournament";
+    advanceLabel = "Start Tournament";
   }
+  bindText("draft-advance-label", advanceLabel);
 
   if (draftPhaseChanged) {
     draftPhaseChanged = false;
@@ -572,21 +563,14 @@ function resetDraftPhaseTimer() {
 }
 
 function renderDraftTimerDigits() {
-  const remaining = timerRemaining(draftTimer);
-  const expired = remaining <= 0;
-  document.getElementById("draft-timer-seconds").textContent = remaining;
-  document
-    .getElementById("draft-timer-seconds")
-    .classList.toggle("expired", expired);
-  document
-    .getElementById("draft-screen")
-    .classList.toggle("expired", expired);
+  bindText("draft-timer", timerRemaining(draftTimer));
+  setRootState({ "draft-timer": timerStatus(draftTimer) });
 }
 
 function renderDraftTimerButton() {
-  const btn = document.getElementById("draft-timer-btn");
-  btn.textContent = timerButtonLabel(draftTimer);
-  btn.disabled = timerRemaining(draftTimer) <= 0;
+  bindText("draft-timer-label", timerButtonLabel(draftTimer));
+  setActionDisabled("toggle-draft-timer", timerRemaining(draftTimer) <= 0);
+  setRootState({ "draft-timer": timerStatus(draftTimer) });
 }
 
 function onDraftTimerBtnClick() {
@@ -614,15 +598,14 @@ function onDraftAdvanceClick() {
   renderAll();
 }
 
-function onSkipDraftClick() {
-  showConfirmModal(
+async function onSkipDraftClick() {
+  const ok = await confirmModal(
     "Skip the pick timer and jump straight to the tournament screen?",
-    () => {
-      state.screen = "tournament";
-      saveState(state);
-      renderAll();
-    },
   );
+  if (!ok) return;
+  state.screen = "tournament";
+  saveState(state);
+  renderAll();
 }
 
 function onSelectPlayerCountClick(mode) {
@@ -635,29 +618,9 @@ function onSelectPlayerCountClick(mode) {
   renderAll();
 }
 
-function onOpenCustomCountModalClick() {
-  const input = document.getElementById("custom-count-input");
-  input.value = "";
-  document.getElementById("custom-count-confirm").disabled = true;
-  document.getElementById("custom-count-modal").classList.remove("hidden");
-  input.focus();
-}
-
-function onCustomCountInputChange() {
-  const value = Number(document.getElementById("custom-count-input").value);
-  const valid = Number.isInteger(value) && value >= 2 && value <= 12;
-  document.getElementById("custom-count-confirm").disabled = !valid;
-}
-
-function onCustomCountCancelClick() {
-  document.getElementById("custom-count-modal").classList.add("hidden");
-}
-
-function onCustomCountConfirmClick() {
-  const value = Number(document.getElementById("custom-count-input").value);
-  if (!Number.isInteger(value) || value < 2 || value > 12) return;
-  document.getElementById("custom-count-modal").classList.add("hidden");
-  onSelectPlayerCountClick(value);
+async function onOpenCustomCountClick() {
+  const count = await askPlayerCount();
+  if (count !== null) onSelectPlayerCountClick(count);
 }
 
 // ---- Event handlers ----
@@ -693,10 +656,10 @@ function onCancelEditMatchClick() {
   renderMatchLog();
 }
 
-function onDropPlayerClick(e) {
+async function onDropPlayerClick(el) {
   if (!draftStarted(state) || state.ended) return;
 
-  const playerId = e.currentTarget.dataset.player;
+  const playerId = el.dataset.player;
   const player = playerById(state, playerId);
   if (!player || player.dropped) return;
 
@@ -711,28 +674,26 @@ function onDropPlayerClick(e) {
     })
     .join("");
 
-  showConfirmModal(
+  const ok = await confirmModal(
     `Drop ${player.name}? They keep their record but won't be paired again.${forfeitText}`,
-    () => {
-      dropPlayer(state, playerId);
-      saveState(state);
-      renderAll();
-    },
   );
+  if (!ok || state.ended || !playerById(state, playerId)) return;
+  dropPlayer(state, playerId);
+  saveState(state);
+  renderAll();
 }
 
-function onDeletePlayerClick(e) {
+async function onDeletePlayerClick(el) {
   if (draftStarted(state)) return;
 
-  const playerId = e.currentTarget.dataset.player;
+  const playerId = el.dataset.player;
   const player = playerById(state, playerId);
   if (!player) return;
 
-  showConfirmModal(`Remove ${player.name} (${player.deck})?`, () => {
-    state.players = state.players.filter((p) => p.id !== playerId);
-    saveState(state);
-    renderAll();
-  });
+  if (!(await confirmModal(`Remove ${player.name} (${player.deck})?`))) return;
+  state.players = state.players.filter((p) => p.id !== playerId);
+  saveState(state);
+  renderAll();
 }
 
 function onAddPlayerSubmit(e) {
@@ -803,61 +764,34 @@ function onGenerateRoundClick() {
   renderAll();
 }
 
-function onEndTournamentClick() {
+async function onEndTournamentClick() {
   if (!draftStarted(state) || state.ended) return;
 
-  showConfirmModal(
+  const ok = await confirmModal(
     "End the tournament now? Standings will be final and no more rounds can be generated.",
-    () => {
-      state.ended = true;
-      if (timerRunning(state.roundTimer)) timerPause(state.roundTimer);
-      syncTicker();
-      saveState(state);
-      animatePodiumNextRender = true;
-      renderAll();
-    },
   );
+  if (!ok || state.ended) return;
+  state.ended = true;
+  if (timerRunning(state.roundTimer)) timerPause(state.roundTimer);
+  syncTicker();
+  saveState(state);
+  animatePodiumNextRender = true;
+  renderAll();
 }
 
-// ---- Clear data / confirmation modal ----
+// ---- Clear data ----
 
-function showConfirmModal(text, onConfirm) {
-  const modal = document.getElementById("confirm-modal");
-  document.getElementById("confirm-modal-text").textContent = text;
-  modal.classList.remove("hidden");
-
-  const confirmBtn = document.getElementById("confirm-modal-confirm");
-  const cancelBtn = document.getElementById("confirm-modal-cancel");
-
-  function cleanup() {
-    modal.classList.add("hidden");
-    confirmBtn.removeEventListener("click", onConfirmClick);
-    cancelBtn.removeEventListener("click", onCancelClick);
-  }
-  function onConfirmClick() {
-    cleanup();
-    onConfirm();
-  }
-  function onCancelClick() {
-    cleanup();
-  }
-
-  confirmBtn.addEventListener("click", onConfirmClick);
-  cancelBtn.addEventListener("click", onCancelClick);
-}
-
-function onClearDataClick() {
-  showConfirmModal(
+async function onClearDataClick() {
+  const ok = await confirmModal(
     "Clear all draft night data? This cannot be undone.",
-    () => {
-      localStorage.removeItem(STORAGE_KEY);
-      state = emptyState();
-      draftPhaseChanged = true;
-      editingMatchId = null;
-      syncTicker();
-      renderAll();
-    },
   );
+  if (!ok) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = emptyState();
+  draftPhaseChanged = true;
+  editingMatchId = null;
+  syncTicker();
+  renderAll();
 }
 
 // ---- Init ----
@@ -873,45 +807,22 @@ document
 document
   .querySelectorAll("#deck-color-toggles .color-toggle-btn")
   .forEach((btn) => btn.addEventListener("click", onDeckColorToggleClick));
-document
-  .getElementById("generate-round-btn")
-  .addEventListener("click", onGenerateRoundClick);
-document
-  .getElementById("end-tournament-btn")
-  .addEventListener("click", onEndTournamentClick);
-document
-  .getElementById("clear-data-btn")
-  .addEventListener("click", onClearDataClick);
-document
-  .getElementById("draft-advance-btn")
-  .addEventListener("click", onDraftAdvanceClick);
-document
-  .getElementById("draft-timer-btn")
-  .addEventListener("click", onDraftTimerBtnClick);
-document
-  .getElementById("round-timer-btn")
-  .addEventListener("click", onRoundTimerBtnClick);
-document
-  .getElementById("draft-skip-btn")
-  .addEventListener("click", onSkipDraftClick);
-document
-  .getElementById("player-count-4-btn")
-  .addEventListener("click", () => onSelectPlayerCountClick(4));
-document
-  .getElementById("player-count-8-btn")
-  .addEventListener("click", () => onSelectPlayerCountClick(8));
-document
-  .getElementById("player-count-custom-btn")
-  .addEventListener("click", onOpenCustomCountModalClick);
-document
-  .getElementById("custom-count-input")
-  .addEventListener("input", onCustomCountInputChange);
-document
-  .getElementById("custom-count-cancel")
-  .addEventListener("click", onCustomCountCancelClick);
-document
-  .getElementById("custom-count-confirm")
-  .addEventListener("click", onCustomCountConfirmClick);
+installActions({
+  "select-count": (el) => onSelectPlayerCountClick(Number(el.dataset.count)),
+  "open-custom-count": onOpenCustomCountClick,
+  "toggle-draft-timer": onDraftTimerBtnClick,
+  "advance-draft": onDraftAdvanceClick,
+  "skip-draft": onSkipDraftClick,
+  "generate-round": onGenerateRoundClick,
+  "toggle-round-timer": onRoundTimerBtnClick,
+  "end-tournament": onEndTournamentClick,
+  "clear-data": onClearDataClick,
+  "apply-update": applyUpdate,
+  // Players-table buttons (renamed with the slot renderers).
+  drop: onDropPlayerClick,
+  delete: onDeletePlayerClick,
+  ...modalActions,
+});
 
 renderAll();
 syncTicker(); // resumes a round timer that was running before a reload

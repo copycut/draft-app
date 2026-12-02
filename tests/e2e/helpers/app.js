@@ -1,20 +1,22 @@
 // The only place e2e selectors live. Specs go through these helpers.
 export const S = {
-  playerCountScreen: "#player-count-screen",
-  count4: "#player-count-4-btn",
-  count8: "#player-count-8-btn",
-  countCustom: "#player-count-custom-btn",
-  customCountInput: "#custom-count-input",
-  customCountConfirm: "#custom-count-confirm",
-  draftScreen: "#draft-screen",
-  draftTimer: "#draft-timer-seconds",
-  draftTimerBtn: "#draft-timer-btn",
-  draftSkip: "#draft-skip-btn",
-  tournamentScreen: "#tournament-screen",
-  roundTimer: "#round-timer-seconds",
-  roundTimerBtn: "#round-timer-btn",
-  generateRound: "#generate-round-btn",
-  pairingHint: "#pairing-hint",
+  playerCountScreen: 'body [data-screen="select"]',
+  count4: '[data-action="select-count"][data-count="4"]',
+  count8: '[data-action="select-count"][data-count="8"]',
+  countCustom: '[data-action="open-custom-count"]',
+  customCountInput: '[data-modal="custom-count"] input',
+  customCountConfirm: '[data-action="custom-count-confirm"]',
+  draftScreen: 'body [data-screen="draft"]',
+  draftTimer: '[data-bind="draft-timer"]',
+  draftTimerBtn: '[data-action="toggle-draft-timer"]',
+  draftSkip: '[data-action="skip-draft"]',
+  tournamentScreen: 'body [data-screen="tournament"]',
+  roundTimer: '[data-bind="round-timer"]',
+  roundTimerBtn: '[data-action="toggle-round-timer"]',
+  generateRound: '[data-action="generate-round"]',
+  pairingHint: '[data-bind="pairing-hint"]',
+  // Slot contents (match log, players table, add-player form) still use
+  // their pre-hook markup until the slot renderers land.
   matchLog: "#match-log",
   matchEntry: "#match-log .match-entry",
   matchWinBtn: "#match-log button[data-match]",
@@ -35,12 +37,15 @@ export const S = {
   playerCell: "td",
   dropBtn: '#players-tbody button[data-action="drop"]',
   droppedTag: "#players-tbody .dropped-tag",
-  confirmModal: "#confirm-modal",
-  confirmText: "#confirm-modal-text",
-  confirmOk: "#confirm-modal-confirm",
+  confirmModal: '[data-modal="confirm"]',
+  confirmText: '[data-modal="confirm"] .modal-box p',
+  confirmOk: '[data-action="modal-confirm"]',
   updateBar: ".update-bar",
   updateBarReload: '.update-bar [data-action="apply-update"]',
 };
+
+// Column index of "Points" in a players-table row.
+const POINTS_CELL = 6;
 
 const STORAGE_KEY = "mtg-draft-night";
 
@@ -91,6 +96,35 @@ export async function finishRound(page) {
     const p1 = buttons.filter({ hasText: /^Player 1$/ });
     await ((await p1.count()) ? p1 : buttons.first()).click();
   }
+}
+
+// The players-table row for one player.
+export function playerRow(page, name) {
+  return page.locator(S.playerRow).filter({ hasText: name });
+}
+
+export async function playerPoints(page, name) {
+  return (
+    await playerRow(page, name)
+      .locator(S.playerCell)
+      .nth(POINTS_CELL)
+      .textContent()
+  ).trim();
+}
+
+// The match-log entry of `round` that involves `player`.
+export function matchEntryFor(page, round, player) {
+  return page
+    .locator(S.matchEntry)
+    .filter({ hasText: `Round ${round}` })
+    .filter({ hasText: player });
+}
+
+// The match-log entry currently opened for correction.
+export function editingEntry(page) {
+  return page
+    .locator(S.matchEntry)
+    .filter({ has: page.locator(S.entryCancelEdit) });
 }
 
 export async function confirm(page) {

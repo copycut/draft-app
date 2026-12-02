@@ -1,6 +1,13 @@
 // Registers the service worker and shows an update bar when a new version is
 // waiting. The page never reloads by itself: only the user's tap does.
 
+let waiting = null; // the new worker waiting to take over, once offered
+
+// The update bar's "Reload" (action "apply-update", registered by app.js).
+export function applyUpdate() {
+  if (waiting) waiting.postMessage({ type: "SKIP_WAITING" });
+}
+
 export function shouldRegister(hostname, forced) {
   if (forced) return true;
   return hostname !== "localhost" && hostname !== "127.0.0.1";
@@ -31,7 +38,6 @@ export async function initServiceWorker({
   // no old version to replace, so no reload.
   let controlled = !!navigator.serviceWorker.controller;
   let reloading = false;
-  let waiting = null;
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!controlled) {
@@ -41,11 +47,6 @@ export async function initServiceWorker({
     if (reloading) return;
     reloading = true;
     location.reload();
-  });
-
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest?.('[data-action="apply-update"]')) return;
-    if (waiting) waiting.postMessage({ type: "SKIP_WAITING" });
   });
 
   const offer = (worker) => {

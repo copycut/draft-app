@@ -7,6 +7,9 @@ import {
   generateRound,
   finishRound,
   savedState,
+  playerPoints,
+  matchEntryFor,
+  editingEntry,
   S,
 } from "./helpers/app.js";
 
@@ -25,22 +28,9 @@ test("past result can be corrected", async ({ page }) => {
     (await savedState(page)).matchLog.find(
       (m) => m.round === 1 && (m.player1Id === p1 || m.player2Id === p1),
     ).result;
-  const p1Points = async () =>
-    (
-      await page
-        .locator(S.playerRow)
-        .filter({ hasText: "Player 1" })
-        .locator(S.playerCell)
-        .nth(6)
-        .textContent()
-    ).trim();
-  const round1Entry = () =>
-    page
-      .locator(S.matchEntry)
-      .filter({ hasText: "Round 1" })
-      .filter({ hasText: "Player 1" });
-  const editing = () =>
-    page.locator(S.matchEntry).filter({ has: page.locator(S.entryCancelEdit) });
+  const p1Points = () => playerPoints(page, "Player 1");
+  const round1Entry = () => matchEntryFor(page, 1, "Player 1");
+  const editing = () => editingEntry(page);
 
   // Past rounds are locked text, not result buttons.
   await expect(round1Entry().locator(S.entryResultBtn)).toHaveCount(0);

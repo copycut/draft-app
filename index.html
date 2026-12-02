@@ -17,7 +17,11 @@
   <body>
     <canvas id="lcars-starfield"></canvas>
 
-    <section id="player-count-screen" class="player-count-screen">
+    <section
+      id="player-count-screen"
+      class="player-count-screen"
+      data-screen="select"
+    >
       <div class="theme-select-wrap">
         <label for="theme-select" class="sr-only">Theme</label>
         <select id="theme-select" class="theme-select">
@@ -28,25 +32,27 @@
       <p class="player-count-title">How many players?</p>
       <div class="player-count-options">
         <button
-          id="player-count-4-btn"
           class="btn btn-accent player-count-btn"
           type="button"
+          data-action="select-count"
+          data-count="4"
         >
           4 Players
           <span class="player-count-hint">2 cards/pick</span>
         </button>
         <button
-          id="player-count-8-btn"
           class="btn btn-accent player-count-btn"
           type="button"
+          data-action="select-count"
+          data-count="8"
         >
           8 Players
           <span class="player-count-hint">1 card/pick</span>
         </button>
         <button
-          id="player-count-custom-btn"
           class="btn btn-accent player-count-btn"
           type="button"
+          data-action="open-custom-count"
         >
           Custom
           <span class="player-count-hint">2-12 players</span>
@@ -54,74 +60,88 @@
       </div>
     </section>
 
-    <section id="draft-screen" class="draft-screen">
+    <section id="draft-screen" class="draft-screen" data-screen="draft">
       <div class="draft-progress">
-        <p id="draft-pack-pick" class="draft-pack-pick">Pack 1 · Pick 1 / 14</p>
-        <p id="draft-phase-label" class="draft-phase-label">
+        <p class="draft-pack-pick" data-bind="draft-pack-pick">
+          Pack 1 · Pick 1 / 14
+        </p>
+        <p class="draft-phase-label" data-bind="draft-phase-label">
           Pass to your left ←
         </p>
       </div>
 
       <div class="draft-timer">
-        <span id="draft-timer-seconds" class="draft-timer-seconds">40</span>
+        <span class="draft-timer-seconds" data-bind="draft-timer">40</span>
       </div>
 
       <div class="draft-controls">
-        <button id="draft-timer-btn" class="btn draft-timer-btn" type="button">
-          Start
+        <button
+          class="btn draft-timer-btn"
+          type="button"
+          data-action="toggle-draft-timer"
+        >
+          <span data-bind="draft-timer-label">Start</span>
         </button>
         <button
-          id="draft-advance-btn"
           class="btn btn-accent draft-advance-btn"
           type="button"
+          data-action="advance-draft"
         >
-          Next Pick
+          <span data-bind="draft-advance-label">Next Pick</span>
         </button>
       </div>
 
-      <button id="draft-skip-btn" class="link-btn draft-skip-btn" type="button">
+      <button
+        class="link-btn draft-skip-btn"
+        type="button"
+        data-action="skip-draft"
+      >
         Skip to tournament
       </button>
     </section>
 
-    <div id="tournament-screen">
-      <section class="standings" id="standings-section">
+    <div id="tournament-screen" data-screen="tournament">
+      <section class="standings" data-visible="has-standings">
         <h2 class="tournament-title">
           <span>Top 3</span>
-          <span id="tournament-date" class="tournament-date"></span>
+          <span class="tournament-date" data-bind="tournament-date"></span>
         </h2>
         <div class="podium" id="podium"></div>
       </section>
 
-      <section class="pairing-controls" id="pairing-controls-section">
-        <button id="generate-round-btn" class="btn btn-accent" disabled>
+      <section class="pairing-controls" data-visible="not-ended">
+        <button
+          class="btn btn-accent"
+          type="button"
+          data-action="generate-round"
+          disabled
+        >
           Next round pairings
         </button>
         <div class="round-timer">
-          <span id="round-timer-seconds" class="round-timer-seconds"
-            >50:00</span
-          >
+          <span class="round-timer-seconds" data-bind="round-timer">50:00</span>
           <button
-            id="round-timer-btn"
             class="btn round-timer-btn"
             type="button"
+            data-action="toggle-round-timer"
           >
-            Start
+            <span data-bind="round-timer-label">Start</span>
           </button>
         </div>
-        <p id="pairing-hint" class="hint">
+        <p class="hint" data-bind="pairing-hint">
           Add exactly 4 or 8 players to start.
         </p>
         <button
-          id="end-tournament-btn"
           class="btn btn-outline btn-danger"
+          type="button"
+          data-action="end-tournament"
           disabled
         >
           End tournament
         </button>
       </section>
 
-      <section class="match-log-section" id="match-log-section">
+      <section class="match-log-section" data-visible="has-match-log">
         <h2>Match log</h2>
         <ol id="match-log" class="match-log"></ol>
       </section>
@@ -129,7 +149,11 @@
       <section class="players-section">
         <h2>Players</h2>
 
-        <form id="add-player-form" class="add-player-form">
+        <form
+          id="add-player-form"
+          class="add-player-form"
+          data-visible="roster-open"
+        >
           <input
             type="text"
             id="player-name-input"
@@ -214,40 +238,10 @@
       </section>
 
       <footer class="app-footer">
-        <button id="clear-data-btn" class="link-btn">Clear data</button>
+        <button class="link-btn" type="button" data-action="clear-data">
+          Clear data
+        </button>
       </footer>
-    </div>
-
-    <div id="custom-count-modal" class="modal hidden">
-      <div class="modal-box">
-        <label for="custom-count-input">How many players?</label>
-        <input
-          id="custom-count-input"
-          type="number"
-          min="2"
-          max="12"
-          step="1"
-          inputmode="numeric"
-        />
-        <div class="modal-actions">
-          <button id="custom-count-cancel" class="btn">Cancel</button>
-          <button id="custom-count-confirm" class="btn btn-accent" disabled>
-            Confirm
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div id="confirm-modal" class="modal hidden">
-      <div class="modal-box">
-        <p id="confirm-modal-text">Are you sure?</p>
-        <div class="modal-actions">
-          <button id="confirm-modal-cancel" class="btn">Cancel</button>
-          <button id="confirm-modal-confirm" class="btn btn-danger">
-            Confirm
-          </button>
-        </div>
-      </div>
     </div>
 
     <script type="module" src="core/app.js"></script>
