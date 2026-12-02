@@ -3,7 +3,6 @@ import { newTimer, normalizeTimer } from "./timers.js";
 export { PICK_SECONDS, REVIEW_SECONDS, PASS_DIRECTION } from "./draft.js";
 
 export const STORAGE_KEY = "mtg-draft-night";
-export const THEME_STORAGE_KEY = "mtg-draft-night-theme";
 export const ROUND_SECONDS = 50 * 60;
 
 export function emptyState() {

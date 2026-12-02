@@ -4,18 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MTG Draft Night</title>
+    <link rel="stylesheet" href="core/base.css" />
     <script>
+      // Before first paint: the saved theme's stylesheet (after base.css)
+      // and its <html> marker. Keep the names in sync with themes/index.js.
       (function () {
         var theme = localStorage.getItem("mtg-draft-night-theme");
-        if (theme === "lcars") {
-          document.documentElement.dataset.theme = "lcars";
-        }
+        if (theme !== "default" && theme !== "lcars") theme = "default";
+        if (theme === "lcars") document.documentElement.dataset.theme = "lcars";
+        var link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "themes/" + theme + "/theme.css";
+        document.head.appendChild(link);
       })();
     </script>
-    <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <canvas id="lcars-starfield"></canvas>
+    <canvas id="lcars-starfield" hidden></canvas>
 
     <section
       id="player-count-screen"
@@ -161,7 +166,28 @@
       </footer>
     </div>
 
-    <script type="module" src="core/app.js"></script>
+    <script type="module">
+      import { boot } from "./core/app.js";
+      import {
+        THEMES,
+        DEFAULT_THEME,
+        THEME_STORAGE_KEY,
+        THEME_SWITCHED_KEY,
+      } from "./themes/index.js";
+
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      const name = Object.hasOwn(THEMES, saved) ? saved : DEFAULT_THEME;
+
+      const select = document.getElementById("theme-select");
+      select.value = name;
+      select.addEventListener("change", () => {
+        localStorage.setItem(THEME_STORAGE_KEY, select.value);
+        sessionStorage.setItem(THEME_SWITCHED_KEY, select.value);
+        location.reload();
+      });
+
+      boot((await import(`./themes/${name}/theme.js`)).default);
+    </script>
     <script type="module">
       import { initServiceWorker } from "./core/sw-client.js";
       initServiceWorker();

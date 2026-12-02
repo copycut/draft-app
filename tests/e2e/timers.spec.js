@@ -6,6 +6,9 @@ import {
   addPlayers,
   generateRound,
   text,
+  useTheme,
+  recordPlayedSounds,
+  playedSounds,
   S,
 } from "./helpers/app.js";
 
@@ -105,4 +108,30 @@ test("wake lock follows running timers", async ({ page }) => {
   await expect
     .poll(() => page.evaluate(() => window.__wakeLockCalls))
     .toEqual(["request", "release"]);
+});
+
+test("LCARS plays a different hail on each timer expiry", async ({ page }) => {
+  await page.clock.install({ time: 1_700_000_000_000 });
+  await page.clock.pauseAt(1_700_000_001_000);
+  await useTheme(page, "lcars");
+  await recordPlayedSounds(page);
+  await openApp(page);
+  await chooseCount(page, 8);
+
+  await page.locator(S.draftTimerBtn).click();
+  // fastForward: one tick expires the timer (runFor would also run every
+  // starfield animation frame).
+  await page.clock.fastForward(61_000);
+  await expect(page.locator(S.draftTimerBtn)).toBeDisabled();
+
+  await page.locator(S.draftAdvance).click();
+  await page.locator(S.draftTimerBtn).click();
+  await page.clock.fastForward(61_000);
+  await expect(page.locator(S.draftTimerBtn)).toBeDisabled();
+
+  const hails = (await playedSounds(page)).filter((src) =>
+    src.includes("/themes/lcars/sounds/hail"),
+  );
+  expect(hails).toHaveLength(2);
+  expect(hails[0]).not.toBe(hails[1]);
 });

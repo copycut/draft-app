@@ -1,0 +1,48 @@
+// LCARS theme: a starfield background, a different hail each time a timer
+// runs out, and a "selected" chirp the first time audio unlocks after the
+// theme was picked.
+import { THEME_SWITCHED_KEY } from "../index.js";
+import { createStarfield } from "./starfield.js";
+
+const sound = (file) => new URL(`sounds/${file}`, import.meta.url).href;
+
+const SELECTED = sound("selected.mp3");
+const HAILS = [
+  "hailalert_1.mp3",
+  "hailalert_2.mp3",
+  "hailbeep2_clean.mp3",
+  "hailbeep3_clean.mp3",
+  "hailbeep4_clean.mp3",
+  "hailbeep_5.mp3",
+  "hailbeep_clean.mp3",
+  "tos_com_beep_1.mp3",
+].map(sound);
+
+function takeSwitchedFlag() {
+  try {
+    const switched = sessionStorage.getItem(THEME_SWITCHED_KEY);
+    sessionStorage.removeItem(THEME_SWITCHED_KEY);
+    return switched === "lcars";
+  } catch {
+    return false;
+  }
+}
+
+export default {
+  name: "lcars",
+  sounds: [SELECTED, ...HAILS],
+  init({ events, sounds }) {
+    let nextHail = 0;
+    events.on("timer:expired", () => {
+      sounds.play(HAILS[nextHail % HAILS.length]);
+      nextHail += 1;
+    });
+
+    const canvas = document.getElementById("lcars-starfield");
+    if (canvas) createStarfield(canvas).start();
+
+    // Audio can't play before a user gesture, so the chirp waits for the
+    // first tap after the reload into this theme.
+    if (takeSwitchedFlag()) sounds.onFirstUnlock(() => sounds.play(SELECTED));
+  },
+};

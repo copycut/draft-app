@@ -1,0 +1,113 @@
+/* LCARS theme (Star Trek Classic palette). Loaded after core/base.css,
+   which holds the shared structure and the default look. */
+@font-face {
+  font-family: "Antonio";
+  src:
+    url("fonts/Antonio-Regular.woff2") format("woff2"),
+    url("fonts/Antonio-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Antonio";
+  src:
+    url("fonts/Antonio-Bold.woff2") format("woff2"),
+    url("fonts/Antonio-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root[data-theme="lcars"] {
+  --color-bg: #000000;
+  --color-surface: #0d0d10;
+  --color-surface-raised: #1a1a1f;
+  --color-border: #baa4e5;
+  --color-text: #ffffff;
+  --color-text-dim: #baa4e5;
+  --color-accent: #eb943a;
+  --color-accent-text: #000000;
+  --color-danger: #cf4f4f;
+  --color-danger-text: #000000;
+  --color-gold: #edb378;
+  --color-silver: #89f;
+  --color-bronze: #d29b7f;
+
+  --radius: 0 26px 0 26px;
+  --font-body: "Antonio", "Arial Narrow", sans-serif;
+
+  background: var(--color-bg);
+}
+
+[data-theme="lcars"] body {
+  background: transparent;
+}
+
+[data-theme="lcars"] body::before,
+[data-theme="lcars"] body::after {
+  display: none;
+}
+
+#lcars-starfield {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  display: none;
+  pointer-events: none;
+}
+
+[data-theme="lcars"] #lcars-starfield {
+  display: block;
+}
+
+[data-theme="lcars"] .btn,
+[data-theme="lcars"] button,
+[data-theme="lcars"] .theme-select {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+[data-theme="lcars"] .btn {
+  border: none;
+  font-weight: 700;
+}
+
+[data-theme="lcars"] .btn-outline {
+  border: 2px solid var(--color-border);
+}
+
+[data-theme="lcars"] .theme-select {
+  border: none;
+  font-weight: 700;
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+[data-theme="lcars"] .theme-select-wrap::after {
+  border-top-color: var(--color-accent-text);
+}
+
+[data-theme="lcars"] h2 {
+  display: inline-block;
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  opacity: 1;
+  padding: 0.25rem 1.25rem 0.25rem 1.5rem;
+  border-radius: 999px 0 999px 0;
+}
+
+[data-theme="lcars"] #draft-screen {
+  border-radius: 0 40px 0 40px;
+}
+
+[data-theme="lcars"] .pairing-controls {
+  border-radius: 0 40px 0 40px;
+}
+
+/* Was in the same stylesheet before the LCARS rules moved here and won by
+   source order: keep the danger color of outlined danger buttons. */
+[data-theme="lcars"] .btn-outline.btn-danger {
+  border-color: var(--color-danger);
+}

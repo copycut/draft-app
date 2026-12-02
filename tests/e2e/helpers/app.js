@@ -10,6 +10,7 @@ export const S = {
   draftTimer: '[data-bind="draft-timer"]',
   draftTimerBtn: '[data-action="toggle-draft-timer"]',
   draftSkip: '[data-action="skip-draft"]',
+  draftAdvance: '[data-action="advance-draft"]',
   tournamentScreen: 'body [data-screen="tournament"]',
   roundTimer: '[data-bind="round-timer"]',
   roundTimerBtn: '[data-action="toggle-round-timer"]',
@@ -46,6 +47,8 @@ export const S = {
   confirmOk: '[data-action="modal-confirm"]',
   updateBar: ".update-bar",
   updateBarReload: '.update-bar [data-action="apply-update"]',
+  // Set on <html> by the core's first render (the theme is loaded async).
+  appReady: "html[data-screen]",
   // Test-only page with just the required hooks (tests/fixtures).
   minimalPage: "tests/fixtures/minimal.html",
   unknownAction: '[data-action="not-a-core-action"]',
@@ -55,9 +58,37 @@ export const S = {
 const POINTS_CELL = 6;
 
 const STORAGE_KEY = "mtg-draft-night";
+const THEME_STORAGE_KEY = "mtg-draft-night-theme";
 
 export async function openApp(page, path = "index.html") {
   await page.goto(path);
+  await page.locator(S.appReady).waitFor({ state: "attached" });
+}
+
+// Saves `name` as the chosen theme before the page loads (init script; call
+// before openApp).
+export async function useTheme(page, name) {
+  await page.addInitScript(
+    ([key, value]) => localStorage.setItem(key, value),
+    [THEME_STORAGE_KEY, name],
+  );
+}
+
+// Records the src of every audible <audio> play() into window.__played
+// (muted plays are the core's iOS unlock). Call before openApp.
+export async function recordPlayedSounds(page) {
+  await page.addInitScript(() => {
+    window.__played = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (!this.muted) window.__played.push(this.src);
+      return play.apply(this, args);
+    };
+  });
+}
+
+export async function playedSounds(page) {
+  return page.evaluate(() => window.__played);
 }
 
 export async function chooseCount(page, n) {

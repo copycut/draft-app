@@ -1,6 +1,6 @@
 importScripts("sw-range.js");
 
-const VERSION = "1.13";
+const VERSION = "1.14";
 const CACHE = `draft-app-${VERSION}`;
 
 // Update this list whenever app files are added, moved or removed
@@ -10,6 +10,7 @@ const PRECACHE = [
   "./",
   "index.html",
   "core/app.js",
+  "core/base.css",
   "core/dom.js",
   "core/draft.js",
   "core/events.js",
@@ -27,27 +28,32 @@ const PRECACHE = [
   "core/timers.js",
   "core/tournament.js",
   "core/wake-lock.js",
-  "style.css",
+  "themes/default/sounds/bell.mp3",
+  "themes/default/theme.css",
+  "themes/default/theme.js",
+  "themes/index.js",
+  "themes/lcars/fonts/Antonio-Bold.woff",
+  "themes/lcars/fonts/Antonio-Bold.woff2",
+  "themes/lcars/fonts/Antonio-Regular.woff",
+  "themes/lcars/fonts/Antonio-Regular.woff2",
+  "themes/lcars/sounds/hailalert_1.mp3",
+  "themes/lcars/sounds/hailalert_2.mp3",
+  "themes/lcars/sounds/hailbeep2_clean.mp3",
+  "themes/lcars/sounds/hailbeep3_clean.mp3",
+  "themes/lcars/sounds/hailbeep4_clean.mp3",
+  "themes/lcars/sounds/hailbeep_5.mp3",
+  "themes/lcars/sounds/hailbeep_clean.mp3",
+  "themes/lcars/sounds/selected.mp3",
+  "themes/lcars/sounds/tos_com_beep_1.mp3",
+  "themes/lcars/starfield.js",
+  "themes/lcars/theme.css",
+  "themes/lcars/theme.js",
   "assets/black.svg",
   "assets/blue.svg",
-  "assets/fonts/Antonio-Bold.woff",
-  "assets/fonts/Antonio-Bold.woff2",
-  "assets/fonts/Antonio-Regular.woff",
-  "assets/fonts/Antonio-Regular.woff2",
   "assets/gray.svg",
   "assets/green.svg",
   "assets/red.svg",
   "assets/white.svg",
-  "sounds/LCARS sounds/hailalert_1.mp3",
-  "sounds/LCARS sounds/hailalert_2.mp3",
-  "sounds/LCARS sounds/hailbeep2_clean.mp3",
-  "sounds/LCARS sounds/hailbeep3_clean.mp3",
-  "sounds/LCARS sounds/hailbeep4_clean.mp3",
-  "sounds/LCARS sounds/hailbeep_5.mp3",
-  "sounds/LCARS sounds/hailbeep_clean.mp3",
-  "sounds/LCARS sounds/tos_com_beep_1.mp3",
-  "sounds/LCARS-theme-selected.mp3",
-  "sounds/default-theme-bell.mp3",
 // PRECACHE-END
 ];
 

@@ -1,6 +1,5 @@
 import {
   STORAGE_KEY,
-  THEME_STORAGE_KEY,
   ROUND_SECONDS,
   emptyState,
   loadState,
@@ -62,7 +61,6 @@ let animatePodiumNextRender = false;
 let draftTimer = newTimer(0);
 let draftPhaseChanged = true;
 let editingMatchId = null; // a locked match-log entry currently opened for correction
-let starfield = null;
 let pendingDeckColors = []; // deck colors picked in the add-player form
 
 // Themes (and tests) listen to what the core does; see core/events.js.
@@ -107,38 +105,8 @@ const renderers = {
   "add-player-form": renderAddPlayerForm,
 };
 
-const SOUND_FILES = {
-  defaultBell: "sounds/default-theme-bell.mp3",
-  lcarsSelected: "sounds/LCARS-theme-selected.mp3",
-  lcarsBellSequence: [
-    "sounds/LCARS sounds/hailalert_1.mp3",
-    "sounds/LCARS sounds/hailalert_2.mp3",
-    "sounds/LCARS sounds/hailbeep2_clean.mp3",
-    "sounds/LCARS sounds/hailbeep3_clean.mp3",
-    "sounds/LCARS sounds/hailbeep4_clean.mp3",
-    "sounds/LCARS sounds/hailbeep_5.mp3",
-    "sounds/LCARS sounds/hailbeep_clean.mp3",
-    "sounds/LCARS sounds/tos_com_beep_1.mp3",
-  ],
-};
-const sounds = createSoundPlayer([
-  SOUND_FILES.defaultBell,
-  SOUND_FILES.lcarsSelected,
-  ...SOUND_FILES.lcarsBellSequence,
-]);
-let lcarsBellIndex = 0;
-
-function playBellSound() {
-  const isLcars = document.documentElement.dataset.theme === "lcars";
-  if (isLcars) {
-    const sequence = SOUND_FILES.lcarsBellSequence;
-    const path = sequence[lcarsBellIndex % sequence.length];
-    lcarsBellIndex += 1;
-    sounds.play(path);
-  } else {
-    sounds.play(SOUND_FILES.defaultBell);
-  }
-}
+// Created in boot() from the theme's sounds.
+let sounds = null;
 
 const ticker = createTicker({
   timers: () => ({ draft: draftTimer, round: state.roundTimer }),
@@ -155,7 +123,6 @@ const ticker = createTicker({
       saveState(state);
       renderRoundTimerButton();
     }
-    playBellSound();
     events.emit("timer:expired", { timer: name });
   },
 });
@@ -243,160 +210,13 @@ function timerButtonLabel(timer) {
 }
 
 function onRoundTimerBtnClick() {
-  sounds.unlock();
+  sounds.unlock(); // retries any sound the first tap failed to unlock
   const { started, running } = timerFlags(state.roundTimer);
   toggleTimer(state.roundTimer);
   saveState(state);
   renderRoundTimerButton();
   syncTicker();
   emitTimerToggle("round", state.roundTimer, started, running);
-}
-
-function applyTheme(theme) {
-  if (theme === "lcars") {
-    document.documentElement.dataset.theme = "lcars";
-  } else {
-    delete document.documentElement.dataset.theme;
-  }
-  // Known leftover (moves to the theme in a later task): the theme <select>.
-  const select = document.getElementById("theme-select");
-  if (select) select.value = theme;
-  if (starfield) {
-    if (theme === "lcars") starfield.start();
-    else starfield.stop();
-  }
-}
-
-function setTheme(theme) {
-  localStorage.setItem(THEME_STORAGE_KEY, theme);
-  applyTheme(theme);
-  sounds.unlock();
-  if (theme === "lcars") sounds.play(SOUND_FILES.lcarsSelected);
-}
-
-function initTheme() {
-  const saved = localStorage.getItem(THEME_STORAGE_KEY);
-  applyTheme(saved === "lcars" ? "lcars" : "default");
-}
-
-// ---- LCARS starfield background ----
-// Classic "warp speed" effect: each star has a direction from screen
-// center and a depth that shrinks over time, so it appears to grow and
-// streak outward toward the viewer, then resets far away.
-function createStarfield() {
-  // Known leftover (moves to the LCARS theme in a later task).
-  const canvas = document.getElementById("lcars-starfield");
-  if (!canvas) return { start() {}, stop() {} };
-  const ctx = canvas.getContext("2d");
-  const STAR_COUNT = 500;
-  const SPEED = 0.0035;
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
-
-  let stars = [];
-  let width = 0;
-  let height = 0;
-  let cx = 0;
-  let cy = 0;
-  let rafId = null;
-
-  function randomStar() {
-    return {
-      x: Math.random() * 2 - 1,
-      y: Math.random() * 2 - 1,
-      z: Math.random() * 0.6 + 0.4,
-    };
-  }
-
-  function resize() {
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-    cx = width / 2;
-    cy = height / 2;
-  }
-
-  function drawStaticFrame() {
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, width, height);
-    const scale = Math.min(width, height) * 0.5;
-    for (const star of stars) {
-      const px = cx + (star.x / star.z) * scale;
-      const py = cy + (star.y / star.z) * scale;
-      ctx.fillStyle = "rgba(230, 235, 255, 0.5)";
-      ctx.beginPath();
-      ctx.arc(px, py, 1.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  function drawFrame() {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
-    ctx.fillRect(0, 0, width, height);
-
-    const scale = Math.min(width, height) * 0.5;
-
-    for (const star of stars) {
-      const prevZ = star.z;
-      star.z -= SPEED;
-      if (star.z <= 0.02) {
-        star.x = Math.random() * 2 - 1;
-        star.y = Math.random() * 2 - 1;
-        star.z = 1;
-        continue;
-      }
-      const px = cx + (star.x / prevZ) * scale;
-      const py = cy + (star.y / prevZ) * scale;
-      const qx = cx + (star.x / star.z) * scale;
-      const qy = cy + (star.y / star.z) * scale;
-      const size = Math.max(0.4, (1 - star.z) * 2.6);
-      const alpha = Math.min(1, (1 - star.z) * 1.4 + 0.15);
-
-      ctx.strokeStyle = `rgba(230, 235, 255, ${alpha})`;
-      ctx.lineWidth = size;
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(qx, qy);
-      ctx.stroke();
-    }
-  }
-
-  function loop() {
-    drawFrame();
-    rafId = requestAnimationFrame(loop);
-  }
-
-  function start() {
-    if (document.documentElement.dataset.theme !== "lcars") return;
-    if (!stars.length) stars = Array.from({ length: STAR_COUNT }, randomStar);
-    if (reducedMotion) {
-      drawStaticFrame();
-      return;
-    }
-    if (rafId || document.hidden) return;
-    loop();
-  }
-
-  function stop() {
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = null;
-    ctx.clearRect(0, 0, width, height);
-  }
-
-  resize();
-  window.addEventListener("resize", resize);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    } else {
-      start();
-    }
-  });
-
-  return { start, stop };
 }
 
 function renderScreens() {
@@ -470,7 +290,7 @@ function renderDraftTimerButton() {
 }
 
 function onDraftTimerBtnClick() {
-  sounds.unlock();
+  sounds.unlock(); // retries any sound the first tap failed to unlock
   const { started, running } = timerFlags(draftTimer);
   toggleTimer(draftTimer);
   renderDraftTimerButton();
@@ -704,34 +524,54 @@ async function onClearDataClick() {
   events.emit("data:cleared");
 }
 
-// ---- Init ----
+// ---- Boot ----
 
-starfield = createStarfield();
-initTheme();
-// Known leftover (moves to the theme in a later task): the theme <select>.
-document
-  .getElementById("theme-select")
-  ?.addEventListener("change", (e) => setTheme(e.target.value));
-installForms({ "add-player": onAddPlayerSubmit });
-installActions({
-  "select-count": (el) => onSelectPlayerCountClick(Number(el.dataset.count)),
-  "open-custom-count": onOpenCustomCountClick,
-  "toggle-draft-timer": onDraftTimerBtnClick,
-  "advance-draft": onDraftAdvanceClick,
-  "skip-draft": onSkipDraftClick,
-  "generate-round": onGenerateRoundClick,
-  "toggle-round-timer": onRoundTimerBtnClick,
-  "end-tournament": onEndTournamentClick,
-  "clear-data": onClearDataClick,
-  "apply-update": applyUpdate,
-  "set-result": onSetResultClick,
-  "edit-result": onEditResultClick,
-  "cancel-edit-result": onCancelEditResultClick,
-  "drop-player": onDropPlayerClick,
-  "delete-player": onDeletePlayerClick,
-  "toggle-deck-color": onToggleDeckColorClick,
-  ...modalActions,
-});
+let booted = false;
 
-renderAll();
-syncTicker(); // resumes a round timer that was running before a reload
+// Starts the app on the current page with a theme module (see
+// themes/index.js for its shape). Call once.
+export function boot(theme) {
+  if (booted) throw new Error("boot() was already called");
+  booted = true;
+
+  for (const [slot, render] of Object.entries(theme.renderers ?? {})) {
+    if (Object.hasOwn(renderers, slot)) renderers[slot] = render;
+    else console.warn(`Unknown slot renderer "${slot}"`);
+  }
+  sounds = createSoundPlayer(theme.sounds ?? []);
+
+  installForms({ "add-player": onAddPlayerSubmit });
+  installActions(
+    {
+      "select-count": (el) => onSelectPlayerCountClick(Number(el.dataset.count)),
+      "open-custom-count": onOpenCustomCountClick,
+      "toggle-draft-timer": onDraftTimerBtnClick,
+      "advance-draft": onDraftAdvanceClick,
+      "skip-draft": onSkipDraftClick,
+      "generate-round": onGenerateRoundClick,
+      "toggle-round-timer": onRoundTimerBtnClick,
+      "end-tournament": onEndTournamentClick,
+      "clear-data": onClearDataClick,
+      "apply-update": applyUpdate,
+      "set-result": onSetResultClick,
+      "edit-result": onEditResultClick,
+      "cancel-edit-result": onCancelEditResultClick,
+      "drop-player": onDropPlayerClick,
+      "delete-player": onDeletePlayerClick,
+      "toggle-deck-color": onToggleDeckColorClick,
+      ...modalActions,
+    },
+    // iOS only lets audio play after a user gesture: the first tap on any
+    // core control unlocks the theme's sounds.
+    { onFirstAction: () => sounds.unlock() },
+  );
+
+  renderAll();
+  // Before the ticker starts, so the theme hears every timer event.
+  theme.init?.({
+    events,
+    sounds: { play: sounds.play, onFirstUnlock: sounds.onFirstUnlock },
+    getState: () => structuredClone(state),
+  });
+  syncTicker(); // resumes a round timer that was running before a reload
+}

@@ -39,6 +39,10 @@
       <button type="button" data-action="not-a-core-action">Theme toy</button>
     </section>
 
-    <script type="module" src="../../core/app.js"></script>
+    <script type="module">
+      import { boot } from "../../core/app.js";
+      import theme from "../../themes/default/theme.js";
+      boot(theme);
+    </script>
   </body>
 </html>
