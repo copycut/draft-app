@@ -51,6 +51,11 @@ Persist a single JSON object under one localStorage key, e.g. `mtg-draft-night`:
     pack: 1,      // 1-3
     pick: 1,      // 1-picksPerPack(draftMode)
     phase: "pick" // "pick" | "review"
+  },
+  roundTimer: {     // the 50-minute round countdown — survives reloads
+    started: false, // false until first "Start" (label: Start vs Resume)
+    endsAt: null,   // epoch ms deadline while running, null while paused
+    remaining: 3000 // seconds left while paused
   }
 }
 ```
@@ -135,6 +140,16 @@ behind this screen until the organizer finishes or skips it.
   tracks progress through the pick sequence and is also persisted — but the
   live countdown value itself is not; a reload simply restarts the current
   pick/review phase at its full duration, an accepted simplification.
+- Both the pick timer and the round timer count down against a wall-clock
+  deadline (time left = deadline − now) rather than decrementing once per
+  tick, so they stay correct if the iPad sleeps, the tab is backgrounded or
+  Safari throttles timers; on returning to the page they catch up at once and
+  ring if they ran out meanwhile. The round timer is persisted in
+  `state.roundTimer`, so a reload mid-round keeps the countdown (a round that
+  ran out while the page was closed shows 0:00 without ringing).
+- While any countdown is running the app holds a Screen Wake Lock so the
+  iPad doesn't auto-lock; it's released on pause/expiry and silently skipped
+  where unsupported.
 - "Clear data" resets `screen` back to `"select"` and `draft` back to
   `{ pack: 1, pick: 1, phase: "pick" }`, so the next tournament night starts
   on the player-count screen again.

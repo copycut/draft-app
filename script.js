@@ -16,14 +16,15 @@
 
   let state = loadState();
   let animatePodiumNextRender = false;
-  let draftIntervalId = null;
-  let draftSecondsRemaining = 0;
-  let draftPaused = false;
-  let draftPhaseStarted = false;
+  // The draft timer lives in memory only (a reload restarts the current
+  // pick/review phase); the round timer lives in `state.roundTimer` so it
+  // survives reloads.
+  let draftTimer = newTimer(0);
   let draftPhaseChanged = true;
-  let roundIntervalId = null;
-  let roundSecondsRemaining = ROUND_SECONDS;
-  let roundStarted = false;
+  let tickIntervalId = null;
+  let wakeLock = null;
+  let wakeLockPending = false;
+  let wakeLockWanted = false;
   let starfield = null;
   let pendingDeckColors = [];
   const DECK_COLORS = ["W", "U", "B", "R", "G"];
@@ -117,7 +118,139 @@
       draftMode: 8,
       draft: { pack: 1, pick: 1, phase: "pick" },
       tournamentDate: null,
+      roundTimer: newTimer(ROUND_SECONDS),
     };
+  }
+
+  // ---- Wall-clock timers ----
+  // A timer is { started, endsAt, remaining }. While running, `endsAt` is an
+  // epoch-ms deadline and the time left is always derived from the clock, so
+  // the countdown stays correct even if the page was throttled, backgrounded
+  // or the iPad slept. While paused, `endsAt` is null and `remaining` holds
+  // the seconds left.
+
+  function newTimer(seconds) {
+    return { started: false, endsAt: null, remaining: seconds };
+  }
+
+  function normalizeTimer(timer, fullSeconds) {
+    if (!timer || typeof timer !== "object") return newTimer(fullSeconds);
+    const endsAt = Number.isFinite(timer.endsAt) ? timer.endsAt : null;
+    const remaining = Number.isFinite(timer.remaining)
+      ? Math.min(Math.max(0, Math.round(timer.remaining)), fullSeconds)
+      : fullSeconds;
+    const normalized = {
+      started: Boolean(timer.started) || endsAt !== null,
+      endsAt,
+      remaining,
+    };
+    // Expired while the page was closed: show it as finished, without ringing.
+    if (endsAt !== null && endsAt <= Date.now()) {
+      normalized.endsAt = null;
+      normalized.remaining = 0;
+    }
+    return normalized;
+  }
+
+  function timerRunning(timer) {
+    return timer.endsAt !== null;
+  }
+
+  function timerRemaining(timer) {
+    if (!timerRunning(timer)) return timer.remaining;
+    return Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
+  }
+
+  function timerStart(timer) {
+    timer.started = true;
+    timer.endsAt = Date.now() + timer.remaining * 1000;
+  }
+
+  function timerPause(timer) {
+    timer.remaining = timerRemaining(timer);
+    timer.endsAt = null;
+  }
+
+  function toggleTimer(timer) {
+    if (timerRunning(timer)) {
+      timerPause(timer);
+    } else if (timer.remaining > 0) {
+      timerStart(timer);
+    }
+  }
+
+  function anyTimerRunning() {
+    return timerRunning(draftTimer) || timerRunning(state.roundTimer);
+  }
+
+  // Runs a single ticker while any timer is running, and holds a screen wake
+  // lock for exactly that time.
+  function syncTicker() {
+    const running = anyTimerRunning();
+    if (running && tickIntervalId === null) {
+      tickIntervalId = setInterval(tick, 250);
+    } else if (!running && tickIntervalId !== null) {
+      clearInterval(tickIntervalId);
+      tickIntervalId = null;
+    }
+    void syncWakeLock(running);
+  }
+
+  function tick() {
+    if (timerRunning(draftTimer) && timerRemaining(draftTimer) === 0) {
+      timerPause(draftTimer);
+      renderDraftTimerButton();
+      playBellSound();
+    }
+    if (
+      timerRunning(state.roundTimer) &&
+      timerRemaining(state.roundTimer) === 0
+    ) {
+      timerPause(state.roundTimer);
+      saveState();
+      renderRoundTimerButton();
+      playBellSound();
+    }
+    renderDraftTimerDigits();
+    renderRoundTimerDigits();
+    syncTicker();
+  }
+
+  // ---- Screen wake lock ----
+  // Keeps the iPad from auto-locking while a countdown is running. The
+  // browser drops the lock whenever the page is hidden, so it's re-requested
+  // on visibilitychange. Silently does nothing where unsupported.
+
+  async function syncWakeLock(wanted) {
+    wakeLockWanted = wanted;
+    if (!("wakeLock" in navigator)) return;
+
+    if (!wanted) {
+      if (wakeLock) {
+        const lock = wakeLock;
+        wakeLock = null;
+        lock.release().catch(() => {});
+      }
+      return;
+    }
+
+    if (wakeLock || wakeLockPending || document.visibilityState !== "visible")
+      return;
+    wakeLockPending = true;
+    try {
+      const lock = await navigator.wakeLock.request("screen");
+      lock.addEventListener("release", () => {
+        if (wakeLock === lock) wakeLock = null;
+      });
+      wakeLock = lock;
+      if (!wakeLockWanted) void syncWakeLock(false);
+    } catch {
+      // Denied (e.g. low battery mode) — the timers still work, the screen
+      // just may auto-lock. Nothing useful to report to the organizer.
+      wakeLock = null;
+    } finally {
+      wakeLockPending = false;
+    }
   }
 
   function formatDateEU(date) {
@@ -168,6 +301,7 @@
           typeof parsed.tournamentDate === "string"
             ? parsed.tournamentDate
             : null,
+        roundTimer: normalizeTimer(parsed.roundTimer, ROUND_SECONDS),
       };
     } catch (e) {
       return emptyState();
@@ -434,25 +568,18 @@
 
   // ---- Round timer ----
 
-  function stopRoundTimer() {
-    if (roundIntervalId !== null) {
-      clearInterval(roundIntervalId);
-      roundIntervalId = null;
-    }
-  }
-
   function resetRoundTimer() {
-    stopRoundTimer();
-    roundSecondsRemaining = ROUND_SECONDS;
-    roundStarted = false;
+    state.roundTimer = newTimer(ROUND_SECONDS);
     renderRoundTimerDigits();
     renderRoundTimerButton();
+    syncTicker();
   }
 
   function renderRoundTimerDigits() {
-    const expired = roundSecondsRemaining <= 0;
-    const minutes = Math.floor(roundSecondsRemaining / 60);
-    const seconds = roundSecondsRemaining % 60;
+    const remaining = timerRemaining(state.roundTimer);
+    const expired = remaining <= 0;
+    const minutes = Math.floor(remaining / 60);
+    const seconds = remaining % 60;
     document.getElementById("round-timer-seconds").textContent =
       `${minutes}:${String(seconds).padStart(2, "0")}`;
     document
@@ -465,40 +592,21 @@
 
   function renderRoundTimerButton() {
     const btn = document.getElementById("round-timer-btn");
-    if (!roundStarted) {
-      btn.textContent = "Start";
-    } else if (roundIntervalId !== null) {
-      btn.textContent = "Pause";
-    } else {
-      btn.textContent = "Resume";
-    }
-    btn.disabled = roundSecondsRemaining <= 0;
+    btn.textContent = timerButtonLabel(state.roundTimer);
+    btn.disabled = timerRemaining(state.roundTimer) <= 0;
   }
 
-  function tickRoundTimer() {
-    roundSecondsRemaining -= 1;
-    if (roundSecondsRemaining <= 0) {
-      roundSecondsRemaining = 0;
-      renderRoundTimerDigits();
-      stopRoundTimer();
-      renderRoundTimerButton();
-      playBellSound();
-      return;
-    }
-    renderRoundTimerDigits();
+  function timerButtonLabel(timer) {
+    if (!timer.started) return "Start";
+    return timerRunning(timer) ? "Pause" : "Resume";
   }
 
   function onRoundTimerBtnClick() {
     unlockSounds();
-    if (!roundStarted) {
-      roundStarted = true;
-      roundIntervalId = setInterval(tickRoundTimer, 1000);
-    } else if (roundIntervalId !== null) {
-      stopRoundTimer();
-    } else if (roundSecondsRemaining > 0) {
-      roundIntervalId = setInterval(tickRoundTimer, 1000);
-    }
+    toggleTimer(state.roundTimer);
+    saveState();
     renderRoundTimerButton();
+    syncTicker();
   }
 
   function renderAddPlayerForm() {
@@ -666,8 +774,9 @@
       .getElementById("tournament-screen")
       .classList.toggle("hidden", state.screen !== "tournament");
 
-    if (state.screen !== "draft") {
-      stopDraftTimer();
+    if (state.screen !== "draft" && timerRunning(draftTimer)) {
+      timerPause(draftTimer);
+      syncTicker();
     }
   }
 
@@ -715,25 +824,16 @@
     return PICK_SECONDS[15 - cardsRemaining];
   }
 
-  function stopDraftTimer() {
-    if (draftIntervalId !== null) {
-      clearInterval(draftIntervalId);
-      draftIntervalId = null;
-    }
-  }
-
   function resetDraftPhaseTimer() {
-    stopDraftTimer();
-    draftSecondsRemaining = currentPhaseDuration();
-    draftPaused = false;
-    draftPhaseStarted = false;
+    draftTimer = newTimer(currentPhaseDuration());
     renderDraftTimerDigits();
+    syncTicker();
   }
 
   function renderDraftTimerDigits() {
-    const expired = draftSecondsRemaining <= 0;
-    document.getElementById("draft-timer-seconds").textContent =
-      draftSecondsRemaining;
+    const remaining = timerRemaining(draftTimer);
+    const expired = remaining <= 0;
+    document.getElementById("draft-timer-seconds").textContent = remaining;
     document
       .getElementById("draft-timer-seconds")
       .classList.toggle("expired", expired);
@@ -744,43 +844,15 @@
 
   function renderDraftTimerButton() {
     const btn = document.getElementById("draft-timer-btn");
-    if (!draftPhaseStarted) {
-      btn.textContent = "Start";
-    } else if (draftIntervalId !== null) {
-      btn.textContent = "Pause";
-    } else {
-      btn.textContent = "Resume";
-    }
-    btn.disabled = draftSecondsRemaining <= 0;
-  }
-
-  function tickDraftTimer() {
-    draftSecondsRemaining -= 1;
-    if (draftSecondsRemaining <= 0) {
-      draftSecondsRemaining = 0;
-      renderDraftTimerDigits();
-      stopDraftTimer();
-      renderDraftTimerButton();
-      playBellSound();
-      return;
-    }
-    renderDraftTimerDigits();
+    btn.textContent = timerButtonLabel(draftTimer);
+    btn.disabled = timerRemaining(draftTimer) <= 0;
   }
 
   function onDraftTimerBtnClick() {
     unlockSounds();
-    if (!draftPhaseStarted) {
-      draftPhaseStarted = true;
-      draftPaused = false;
-      draftIntervalId = setInterval(tickDraftTimer, 1000);
-    } else if (draftIntervalId !== null) {
-      stopDraftTimer();
-      draftPaused = true;
-    } else if (draftSecondsRemaining > 0) {
-      draftPaused = false;
-      draftIntervalId = setInterval(tickDraftTimer, 1000);
-    }
+    toggleTimer(draftTimer);
     renderDraftTimerButton();
+    syncTicker();
   }
 
   function onDraftAdvanceClick() {
@@ -956,10 +1028,10 @@
       });
     }
     state.currentRound += 1;
+    resetRoundTimer();
 
     saveState();
     animatePodiumNextRender = true;
-    resetRoundTimer();
     renderAll();
   }
 
@@ -970,7 +1042,8 @@
       "End the tournament now? Standings will be final and no more rounds can be generated.",
       () => {
         state.ended = true;
-        stopRoundTimer();
+        if (timerRunning(state.roundTimer)) timerPause(state.roundTimer);
+        syncTicker();
         saveState();
         animatePodiumNextRender = true;
         renderAll();
@@ -1071,7 +1144,7 @@
         localStorage.removeItem(STORAGE_KEY);
         state = emptyState();
         draftPhaseChanged = true;
-        resetRoundTimer();
+        syncTicker();
         renderAll();
       },
     );
@@ -1130,5 +1203,13 @@
     .getElementById("custom-count-confirm")
     .addEventListener("click", onCustomCountConfirmClick);
 
+  // Coming back from a locked screen or another tab: catch the countdowns up
+  // straight away (ringing if one ran out meanwhile) and re-take the wake
+  // lock, which the browser released while the page was hidden.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") tick();
+  });
+
   renderAll();
+  syncTicker(); // resumes a round timer that was running before a reload
 })();
