@@ -21,6 +21,7 @@
   // survives reloads.
   let draftTimer = newTimer(0);
   let draftPhaseChanged = true;
+  let editingMatchId = null; // a locked match-log entry currently opened for correction
   let tickIntervalId = null;
   let wakeLock = null;
   let wakeLockPending = false;
@@ -440,12 +441,18 @@
       const p2 = playerById(entry.player2Id);
       const li = document.createElement("li");
       li.className = "match-entry";
-      const pairingHtml =
-        entry.player2Id == null
-          ? byeResultHtml(p1)
-          : entry.round === activeRound
-            ? matchPairingButtonsHtml(entry, p1, p2)
-            : matchPairingResultHtml(entry, p1, p2);
+      // Current-round matches show result buttons; past rounds are locked
+      // text that opens for correction when tapped.
+      const editing = entry.id === editingMatchId;
+      const open = editing || entry.round === activeRound;
+      let pairingHtml;
+      if (entry.player2Id == null) {
+        pairingHtml = byeResultHtml(p1);
+      } else if (open) {
+        pairingHtml = matchPairingButtonsHtml(entry, p1, p2, editing);
+      } else {
+        pairingHtml = matchPairingResultHtml(entry, p1, p2);
+      }
       li.innerHTML = `
         <span class="match-round">Round ${entry.round}</span>
         <span class="match-pairing">${pairingHtml}</span>
@@ -456,6 +463,12 @@
     log.querySelectorAll("button[data-match]").forEach((btn) => {
       btn.addEventListener("click", onMatchResultClick);
     });
+    log.querySelectorAll("button[data-edit]").forEach((btn) => {
+      btn.addEventListener("click", onEditMatchClick);
+    });
+    log.querySelectorAll("button[data-cancel-edit]").forEach((btn) => {
+      btn.addEventListener("click", onCancelEditMatchClick);
+    });
   }
 
   function byeResultHtml(player) {
@@ -463,12 +476,16 @@
     return `<span class="match-result match-bye">${name} — Bye</span>`;
   }
 
-  function matchPairingButtonsHtml(entry, p1, p2) {
+  function matchPairingButtonsHtml(entry, p1, p2, editing) {
+    const cancelHtml = editing
+      ? `<button type="button" class="btn btn-outline match-btn" data-cancel-edit="${entry.id}">Cancel</button>`
+      : "";
     return `
       ${matchPlayerButtonHtml(entry, p1)}
       <span class="vs">vs</span>
       ${matchPlayerButtonHtml(entry, p2)}
       <button type="button" class="btn match-btn draw-btn ${entry.result === "draw" ? "active" : ""}" data-match="${entry.id}" data-result="draw">Draw</button>
+      ${cancelHtml}
     `;
   }
 
@@ -481,15 +498,16 @@
   function matchPairingResultHtml(entry, p1, p2) {
     const p1Name = p1 ? escapeHtml(p1.name) : "?";
     const p2Name = p2 ? escapeHtml(p2.name) : "?";
+    let outcome;
     if (entry.result === "draw") {
-      return `<span class="match-result">${p1Name} vs ${p2Name} — Draw</span>`;
+      outcome = "Draw";
+    } else if (entry.result == null) {
+      outcome = "Pending";
+    } else {
+      const winner = [p1, p2].find((p) => p && p.id === entry.result) || null;
+      outcome = `<strong>${winner ? escapeHtml(winner.name) : "?"}</strong> won`;
     }
-    if (entry.result == null) {
-      return `<span class="match-result">${p1Name} vs ${p2Name} — Pending</span>`;
-    }
-    const winner = [p1, p2].find((p) => p && p.id === entry.result) || null;
-    const winnerName = winner ? escapeHtml(winner.name) : "?";
-    return `<span class="match-result">${p1Name} vs ${p2Name} — <strong>${winnerName}</strong> won</span>`;
+    return `<button type="button" class="match-result match-edit-btn" data-edit="${entry.id}" aria-label="Correct this result">${p1Name} vs ${p2Name} — ${outcome} <span class="match-edit-icon" aria-hidden="true">✎</span></button>`;
   }
 
   function deleteButtonHtml(player) {
@@ -928,11 +946,29 @@
     const entry = matchById(matchId);
     if (!entry) return;
 
-    entry.result = entry.result === result ? null : result;
+    if (entry.id === editingMatchId) {
+      // Correcting a locked result: always set it (never back to pending,
+      // which would leave a finished round incomplete) and close the editor.
+      entry.result = result;
+      editingMatchId = null;
+    } else {
+      entry.result = entry.result === result ? null : result;
+    }
 
     saveState();
     renderAll();
   }
+
+  function onEditMatchClick(e) {
+    editingMatchId = e.currentTarget.dataset.edit;
+    renderMatchLog();
+  }
+
+  function onCancelEditMatchClick() {
+    editingMatchId = null;
+    renderMatchLog();
+  }
+
 
   function onDeletePlayerClick(e) {
     if (draftStarted()) return;
@@ -1028,6 +1064,7 @@
       });
     }
     state.currentRound += 1;
+    editingMatchId = null;
     resetRoundTimer();
 
     saveState();
@@ -1144,6 +1181,7 @@
         localStorage.removeItem(STORAGE_KEY);
         state = emptyState();
         draftPhaseChanged = true;
+        editingMatchId = null;
         syncTicker();
         renderAll();
       },

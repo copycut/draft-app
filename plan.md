@@ -290,6 +290,12 @@ entered (see Score entry above) — each entry shows:
 - A "Draw" button (marks the match a draw when tapped).
 - Whichever of the three is currently active is visually highlighted;
   pending matches show no highlight.
+- Only the current round shows these buttons. Earlier rounds show
+  as locked text with a ✎ mark; tapping one opens
+  its buttons plus Cancel so a wrong result can be corrected. In that mode,
+  tapping an option always sets it (never back to pending) and closes the
+  editor. Correcting a past result recomputes the standings but never
+  re-pairs rounds already generated.
 
 ## Styling
 
