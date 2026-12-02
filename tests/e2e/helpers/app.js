@@ -38,6 +38,8 @@ export const S = {
   confirmModal: "#confirm-modal",
   confirmText: "#confirm-modal-text",
   confirmOk: "#confirm-modal-confirm",
+  updateBar: ".update-bar",
+  updateBarReload: '.update-bar [data-action="apply-update"]',
 };
 
 const STORAGE_KEY = "mtg-draft-night";

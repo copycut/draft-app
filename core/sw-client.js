@@ -1,0 +1,64 @@
+// Registers the service worker and shows an update bar when a new version is
+// waiting. The page never reloads by itself: only the user's tap does.
+
+export function shouldRegister(hostname, forced) {
+  if (forced) return true;
+  return hostname !== "localhost" && hostname !== "127.0.0.1";
+}
+
+function showUpdateBar() {
+  if (document.querySelector(".update-bar")) return;
+  const bar = document.createElement("div");
+  bar.className = "update-bar";
+  bar.setAttribute("role", "status");
+  bar.append("Update available ");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn";
+  btn.dataset.action = "apply-update";
+  btn.textContent = "Reload";
+  bar.append(btn);
+  document.body.append(bar);
+}
+
+export async function initServiceWorker({
+  forced = globalThis.__DRAFT_APP_FORCE_SW__ === true,
+} = {}) {
+  if (!("serviceWorker" in navigator)) return;
+  if (!shouldRegister(location.hostname, forced)) return;
+
+  let reloading = false;
+  let waiting = null;
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.('[data-action="apply-update"]')) return;
+    if (waiting) waiting.postMessage({ type: "SKIP_WAITING" });
+  });
+
+  const offer = (worker) => {
+    waiting = worker;
+    showUpdateBar();
+  };
+
+  try {
+    const reg = await navigator.serviceWorker.register("sw.js");
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const installing = reg.installing;
+      if (!installing) return;
+      installing.addEventListener("statechange", () => {
+        if (installing.state === "installed" && navigator.serviceWorker.controller) {
+          offer(installing);
+        }
+      });
+    });
+  } catch (err) {
+    console.warn("Service worker registration failed", err);
+  }
+}

@@ -10,6 +10,7 @@ const PRECACHE = [
   "./",
   "index.html",
   "script.js",
+  "core/sw-client.js",
   "style.css",
   "assets/black.svg",
   "assets/blue.svg",

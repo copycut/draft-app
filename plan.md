@@ -321,3 +321,19 @@ entered (see Score entry above) — each entry shows:
 ## Deployment
 
 Static site, pushed to GitHub Pages. No environment variables, no server.
+
+### Deploy procedure
+
+The app is an offline-capable PWA: `sw.js` precaches every app file in a
+versioned cache (`draft-app-<VERSION>`).
+
+1. Bump `VERSION` in `sw.js`.
+2. Keep the precache list (between `PRECACHE-START` / `PRECACHE-END`) in
+   sync with the files: add new files, remove deleted ones. A missing file
+   makes install fail, which keeps the old version running instead of
+   breaking it. `npm run test:unit` checks the list against the files on disk.
+3. Push to GitHub Pages. Open the app on the iPad: an "Update available"
+   bar appears once the new version is installed; tapping Reload applies it.
+   The page never reloads by itself, so a round in progress is not interrupted.
+
+Do not add `?v=` query strings to asset URLs; the versioned cache replaces them.

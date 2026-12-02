@@ -12,7 +12,7 @@
         }
       })();
     </script>
-    <link rel="stylesheet" href="style.css?v=1.11" />
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <canvas id="lcars-starfield"></canvas>
@@ -250,6 +250,10 @@
       </div>
     </div>
 
-    <script src="script.js?v=1.11"></script>
+    <script src="script.js"></script>
+    <script type="module">
+      import { initServiceWorker } from "./core/sw-client.js";
+      initServiceWorker();
+    </script>
   </body>
 </html>
