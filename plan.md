@@ -137,9 +137,10 @@ behind this screen until the organizer finishes or skips it.
 - `state.screen` (`"select"` | `"draft"` | `"tournament"`, default
   `"select"`) tracks which screen is showing and is persisted, so a reload
   doesn't lose the transition. `state.draft` (`{ pack, pick, phase }`)
-  tracks progress through the pick sequence and is also persisted — but the
-  live countdown value itself is not; a reload simply restarts the current
-  pick/review phase at its full duration, an accepted simplification.
+  tracks progress through the pick sequence and is also persisted, together
+  with the live countdown (`state.draftTimer`): a reload keeps the current
+  pick's countdown (running or paused). It resets to the new phase's full
+  duration only on a phase change (advance, draft start, clear data).
 - Both the pick timer and the round timer count down against a wall-clock
   deadline (time left = deadline − now) rather than decrementing once per
   tick, so they stay correct if the iPad sleeps, the tab is backgrounded or

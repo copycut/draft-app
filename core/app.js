@@ -55,11 +55,9 @@ import { applyUpdate } from "./sw-client.js";
 
 let state = loadState();
 let animatePodiumNextRender = false;
-// The draft timer lives in memory only (a reload restarts the current
-// pick/review phase); the round timer lives in `state.roundTimer` so it
-// survives reloads.
-let draftTimer = newTimer(0);
-let draftPhaseChanged = true;
+// Both countdowns live in state (`state.draftTimer`, `state.roundTimer`) so
+// they survive reloads; the draft timer resets only when the phase changes.
+let draftPhaseChanged = false;
 let editingMatchId = null; // a locked match-log entry currently opened for correction
 let pendingDeckColors = []; // deck colors picked in the add-player form
 
@@ -109,20 +107,17 @@ const renderers = {
 let sounds = null;
 
 const ticker = createTicker({
-  timers: () => ({ draft: draftTimer, round: state.roundTimer }),
+  timers: () => ({ draft: state.draftTimer, round: state.roundTimer }),
   onRender() {
     renderDraftTimerDigits();
     renderRoundTimerDigits();
-    emitTick("draft", draftTimer);
+    emitTick("draft", state.draftTimer);
     emitTick("round", state.roundTimer);
   },
   onExpire(name) {
-    if (name === "draft") {
-      renderDraftTimerButton();
-    } else {
-      saveState(state);
-      renderRoundTimerButton();
-    }
+    saveState(state);
+    if (name === "draft") renderDraftTimerButton();
+    else renderRoundTimerButton();
     events.emit("timer:expired", { timer: name });
   },
 });
@@ -227,8 +222,9 @@ function renderScreens() {
     ended: state.ended ? "" : null,
   });
 
-  if (state.screen !== "draft" && timerRunning(draftTimer)) {
-    timerPause(draftTimer);
+  if (state.screen !== "draft" && timerRunning(state.draftTimer)) {
+    timerPause(state.draftTimer);
+    saveState(state);
     syncTicker();
     renderDraftTimerButton();
   }
@@ -267,35 +263,40 @@ function renderDraftScreen() {
     resetDraftPhaseTimer();
   }
 
+  renderDraftTimerDigits();
   renderDraftTimerButton();
 }
 
 // ---- Draft phase timer ----
 
 function resetDraftPhaseTimer() {
-  draftTimer = newTimer(currentPhaseDuration(state.draft, state.draftMode));
+  state.draftTimer = newTimer(
+    currentPhaseDuration(state.draft, state.draftMode),
+  );
+  saveState(state);
   renderDraftTimerDigits();
   syncTicker();
 }
 
 function renderDraftTimerDigits() {
-  bindText("draft-timer", timerRemaining(draftTimer));
-  setRootState({ "draft-timer": timerStatus(draftTimer) });
+  bindText("draft-timer", timerRemaining(state.draftTimer));
+  setRootState({ "draft-timer": timerStatus(state.draftTimer) });
 }
 
 function renderDraftTimerButton() {
-  bindText("draft-timer-label", timerButtonLabel(draftTimer));
-  setActionDisabled("toggle-draft-timer", timerRemaining(draftTimer) <= 0);
-  setRootState({ "draft-timer": timerStatus(draftTimer) });
+  bindText("draft-timer-label", timerButtonLabel(state.draftTimer));
+  setActionDisabled("toggle-draft-timer", timerRemaining(state.draftTimer) <= 0);
+  setRootState({ "draft-timer": timerStatus(state.draftTimer) });
 }
 
 function onDraftTimerBtnClick() {
   sounds.unlock(); // retries any sound the first tap failed to unlock
-  const { started, running } = timerFlags(draftTimer);
-  toggleTimer(draftTimer);
+  const { started, running } = timerFlags(state.draftTimer);
+  toggleTimer(state.draftTimer);
+  saveState(state);
   renderDraftTimerButton();
   syncTicker();
-  emitTimerToggle("draft", draftTimer, started, running);
+  emitTimerToggle("draft", state.draftTimer, started, running);
 }
 
 function onDraftAdvanceClick() {

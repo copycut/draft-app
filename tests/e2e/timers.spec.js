@@ -41,6 +41,29 @@ test("draft timer counts from wall clock", async ({ page }) => {
   await expect(page.locator(S.draftTimerBtn)).toBeDisabled();
 });
 
+test("draft timer survives reload and resets on phase change", async ({ page }) => {
+  await page.clock.install({ time: 1_700_000_000_000 });
+  await page.clock.pauseAt(1_700_000_001_000);
+  await openApp(page);
+  await chooseCount(page, 8);
+  await page.locator(S.draftTimerBtn).click();
+  await page.clock.runFor(10_000);
+  expect(await text(page, "draftTimer")).toBe("50");
+
+  await page.reload();
+  expect(await text(page, "draftTimer")).toBe("50");
+  expect(await text(page, "draftTimerBtn")).toBe("Pause");
+
+  await page.clock.runFor(5_000);
+  // Pick 2 lasts 50s: a reset, not the 45s left on pick 1's countdown.
+  await page.locator(S.draftAdvance).click();
+  expect(await text(page, "draftTimer")).toBe("50");
+  expect(await text(page, "draftTimerBtn")).toBe("Start");
+  await page.reload();
+  expect(await text(page, "draftTimer")).toBe("50");
+  expect(await text(page, "draftTimerBtn")).toBe("Start");
+});
+
 test("round timer survives reloads", async ({ page }) => {
   // Freeze time so real time spent reloading doesn't leak into the countdown.
   await page.clock.install({ time: 1_700_000_000_000 });

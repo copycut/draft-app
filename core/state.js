@@ -1,4 +1,5 @@
 import { newTimer, normalizeTimer } from "./timers.js";
+import { currentPhaseDuration } from "./draft.js";
 
 export { PICK_SECONDS, REVIEW_SECONDS, PASS_DIRECTION } from "./draft.js";
 
@@ -6,6 +7,7 @@ export const STORAGE_KEY = "mtg-draft-night";
 export const ROUND_SECONDS = 50 * 60;
 
 export function emptyState() {
+  const draft = { pack: 1, pick: 1, phase: "pick" };
   return {
     players: [],
     matchLog: [],
@@ -13,9 +15,10 @@ export function emptyState() {
     ended: false,
     screen: "select",
     draftMode: 8,
-    draft: { pack: 1, pick: 1, phase: "pick" },
+    draft,
     tournamentDate: null,
     roundTimer: newTimer(ROUND_SECONDS),
+    draftTimer: newTimer(currentPhaseDuration(draft, 8)),
   };
 }
 
@@ -45,6 +48,13 @@ function normalizeDraft(draft) {
 // fields on players and matches are kept as-is.
 export function normalizeState(parsed, now = Date.now()) {
   if (!parsed || typeof parsed !== "object") return emptyState();
+  const draftMode =
+    Number.isInteger(parsed.draftMode) &&
+    parsed.draftMode >= 2 &&
+    parsed.draftMode <= 12
+      ? parsed.draftMode
+      : 8;
+  const draft = normalizeDraft(parsed.draft);
   return {
     players: parsed.players || [],
     matchLog: parsed.matchLog || [],
@@ -53,16 +63,16 @@ export function normalizeState(parsed, now = Date.now()) {
     screen: ["select", "draft", "tournament"].includes(parsed.screen)
       ? parsed.screen
       : "select",
-    draftMode:
-      Number.isInteger(parsed.draftMode) &&
-      parsed.draftMode >= 2 &&
-      parsed.draftMode <= 12
-        ? parsed.draftMode
-        : 8,
-    draft: normalizeDraft(parsed.draft),
+    draftMode,
+    draft,
     tournamentDate:
       typeof parsed.tournamentDate === "string" ? parsed.tournamentDate : null,
     roundTimer: normalizeTimer(parsed.roundTimer, ROUND_SECONDS, now),
+    draftTimer: normalizeTimer(
+      parsed.draftTimer,
+      currentPhaseDuration(draft, draftMode),
+      now,
+    ),
   };
 }
 
