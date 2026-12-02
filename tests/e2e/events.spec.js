@@ -22,6 +22,12 @@ test("the core emits draftapp:* events for each change", async ({ page }) => {
   expect(await appEvents(page, "screen:changed")).toEqual([
     { from: "select", to: "draft" },
   ]);
+  expect(await appEvents(page, "draft:phase-changed")).toEqual([
+    { pack: 1, pick: 1, phase: "pick" },
+  ]);
+  expect(
+    (await page.evaluate(() => window.__events.map((e) => e.name))).slice(0, 2),
+  ).toEqual(["screen:changed", "draft:phase-changed"]);
 
   await page.locator(S.draftTimerBtn).click();
   expect(await appEvents(page, "timer:started")).toEqual([{ timer: "draft" }]);
@@ -40,9 +46,11 @@ test("the core emits draftapp:* events for each change", async ({ page }) => {
   ]);
 
   await page.locator('[data-action="advance-draft"]').click();
-  expect(await appEvents(page, "draft:phase-changed")).toEqual([
-    { pack: 1, pick: 2, phase: "pick" },
-  ]);
+  expect((await appEvents(page, "draft:phase-changed")).at(-1)).toEqual({
+    pack: 1,
+    pick: 2,
+    phase: "pick",
+  });
 
   await page.locator(S.draftTimerBtn).click();
   await page.clock.runFor(61_000);

@@ -523,6 +523,7 @@ function onSelectPlayerCountClick(mode) {
   saveState(state);
   renderAll();
   emitScreenChange(from);
+  events.emit("draft:phase-changed", { ...state.draft });
 }
 
 async function onOpenCustomCountClick() {
