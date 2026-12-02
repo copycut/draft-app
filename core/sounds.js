@@ -4,6 +4,7 @@ export function createSoundPlayer(paths) {
   const unlocked = new Set(); // paths whose element played during a gesture
   const unlocking = new Set(); // paths with a muted unlock play in flight
   const firstUnlockListeners = [];
+  const unlockedListeners = [];
   let unlockedOnce = false;
 
   function get(path) {
@@ -35,7 +36,7 @@ export function createSoundPlayer(paths) {
       unlocking.add(path);
       audio.muted = true;
       const finish = (ok) => {
-        if (ok) unlocked.add(path);
+        if (ok) markUnlocked(path);
         if (!unlocking.delete(path)) return; // played for real meanwhile
         audio.pause();
         audio.currentTime = 0;
@@ -57,6 +58,19 @@ export function createSoundPlayer(paths) {
     }
   }
 
+  function markUnlocked(path) {
+    unlocked.add(path);
+    unlockedListeners.splice(0).forEach((fn) => fn());
+  }
+
+  // Runs `fn` once a sound has actually been unlocked (its muted play during
+  // a gesture succeeded), or straight away if that already happened or there
+  // is nothing to unlock.
+  function onUnlocked(fn) {
+    if (paths.length === 0 || unlocked.size > 0) fn();
+    else unlockedListeners.push(fn);
+  }
+
   // Runs `fn` right after the first unlock (still inside that user gesture),
   // or straight away if that already happened.
   function onFirstUnlock(fn) {
@@ -64,5 +78,49 @@ export function createSoundPlayer(paths) {
     else firstUnlockListeners.push(fn);
   }
 
-  return { play, unlock, onFirstUnlock };
+  return { play, unlock, onFirstUnlock, onUnlocked };
+}
+
+// Events that count as a user gesture for media playback in Safari (iOS
+// included): a tap ends with touchend, then click; keydown covers keyboards.
+// touchstart and pointerdown fire too early to count, so they're not used.
+const GESTURE_EVENTS = ["touchend", "click", "keydown"];
+
+// After a reload nobody has tapped yet, so the sounds start locked. Any
+// gesture on the page unlocks them (capture phase, so no handler can stop
+// it); the listeners go once a sound is really unlocked. With `prompt`
+// (a timer is already running), a "Tap to enable sound" bar asks for that
+// gesture; tapping it, or any gesture that unlocks, removes it.
+export function unlockOnGesture(sounds, { prompt = false } = {}) {
+  let bar = null;
+
+  function removeBar() {
+    bar?.remove();
+    bar = null;
+  }
+
+  function onGesture(event) {
+    sounds.unlock();
+    // The bar was tapped: a sure gesture, so it has done its job.
+    if (event.target?.closest?.(".sound-bar")) removeBar();
+  }
+
+  for (const type of GESTURE_EVENTS) {
+    document.addEventListener(type, onGesture, true);
+  }
+
+  if (prompt) {
+    bar = document.createElement("button");
+    bar.type = "button";
+    bar.className = "sound-bar";
+    bar.textContent = "Tap to enable sound";
+    document.body.append(bar);
+  }
+
+  sounds.onUnlocked(() => {
+    for (const type of GESTURE_EVENTS) {
+      document.removeEventListener(type, onGesture, true);
+    }
+    removeBar();
+  });
 }

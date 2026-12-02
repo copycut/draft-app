@@ -37,7 +37,7 @@ import { render as renderPodium } from "./render/podium.js";
 import { render as renderMatchLog } from "./render/match-log.js";
 import { render as renderPlayersTable } from "./render/players-table.js";
 import { render as renderAddPlayerForm } from "./render/add-player-form.js";
-import { createSoundPlayer } from "./sounds.js";
+import { createSoundPlayer, unlockOnGesture } from "./sounds.js";
 import { createTicker } from "./ticker.js";
 import { createEventBus } from "./events.js";
 import {
@@ -579,4 +579,9 @@ export function boot(theme) {
     getState: () => structuredClone(state),
   });
   syncTicker(); // resumes a round timer that was running before a reload
+  // A timer still running after a reload (theme switch, update) would ring
+  // silently on iOS until someone taps: ask for that tap.
+  unlockOnGesture(sounds, {
+    prompt: timerRunning(state.draftTimer) || timerRunning(state.roundTimer),
+  });
 }

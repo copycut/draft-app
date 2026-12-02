@@ -121,6 +121,50 @@ test("ending the tournament clears the running round-timer state", async ({
   await expect(page.locator("html")).toHaveAttribute("data-round-timer", "paused");
 });
 
+test("a reload with a running timer asks for a tap to enable sound", async ({
+  page,
+}) => {
+  await openApp(page);
+  await chooseCount(page, 8);
+  await skipDraft(page);
+  await addPlayers(page, 8);
+  await generateRound(page);
+  await expect(page.locator(S.soundBar)).toHaveCount(0);
+
+  // Not running: nothing to ring, no bar.
+  await page.reload();
+  await page.locator(S.appReady).waitFor({ state: "attached" });
+  await expect(page.locator(S.soundBar)).toHaveCount(0);
+
+  await page.locator(S.roundTimerBtn).click();
+  await page.reload();
+  await page.locator(S.appReady).waitFor({ state: "attached" });
+  await expect(page.locator(S.soundBar)).toBeVisible();
+  await expect(page.locator(S.soundBar)).toHaveText("Tap to enable sound");
+
+  await page.locator(S.soundBar).click();
+  await expect(page.locator(S.soundBar)).toHaveCount(0);
+  await expect(page.locator(S.roundTimerBtn)).toHaveText("Pause");
+});
+
+test("any tap after a reload unlocks sound and removes the bar", async ({
+  page,
+}) => {
+  await openApp(page);
+  await chooseCount(page, 8);
+  await skipDraft(page);
+  await addPlayers(page, 8);
+  await generateRound(page);
+  await page.locator(S.roundTimerBtn).click();
+  await page.reload();
+  await page.locator(S.appReady).waitFor({ state: "attached" });
+  await expect(page.locator(S.soundBar)).toBeVisible();
+
+  // A tap on something that isn't a control.
+  await page.locator(S.roundTimer).click();
+  await expect(page.locator(S.soundBar)).toHaveCount(0);
+});
+
 test("wake lock follows running timers", async ({ page }) => {
   await page.addInitScript(() => {
     window.__wakeLockCalls = [];

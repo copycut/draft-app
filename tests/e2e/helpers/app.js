@@ -50,6 +50,7 @@ export const S = {
   confirmOk: '[data-action="modal-confirm"]',
   updateBar: ".update-bar",
   updateBarReload: '.update-bar [data-action="apply-update"]',
+  soundBar: ".sound-bar",
   // Set on <html> by the core's first render.
   appReady: "html[data-screen]",
   // Theme pages and the chooser (index.html).
