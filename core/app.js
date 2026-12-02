@@ -32,6 +32,7 @@ import {
   generateStandingsPairs,
   appendRound,
   pendingMatchesOf,
+  newId,
   dropPlayer,
 } from "./tournament.js";
 import { escapeHtml } from "./html.js";
@@ -841,7 +842,7 @@ function onAddPlayerSubmit(e) {
   if (!name || !deck) return;
 
   state.players.push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: newId(),
     name,
     deck,
     colors: [...pendingDeckColors],

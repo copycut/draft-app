@@ -95,23 +95,33 @@ test("generateRandomPairs: 7 players -> 3 pairs + bye, all distinct", () => {
 
 test("generateStandingsPairs avoids rematches", () => {
   const players = ["a", "b", "c", "d"].map(P);
-  const s = stateWith(players, [M("1", 1, "a", "b", "a"), M("2", 1, "c", "d", "c")], {
+  // All tied on 1 point in order a, b, c, d: naive adjacent pairing would
+  // rematch a-b and c-d.
+  const s = stateWith(players, [M("1", 1, "a", "b", "draw"), M("2", 1, "c", "d", "draw")], {
     currentRound: 2,
   });
   const { pairs, bye } = generateStandingsPairs(s, players);
   assert.equal(bye, null);
   const keys = pairs.map(([x, y]) => [x.id, y.id].sort().join(""));
-  assert.ok(!keys.includes("ab") && !keys.includes("cd"));
+  assert.equal(keys.length, 2);
+  assert.ok(!keys.includes("ab") && !keys.includes("cd"), keys.join());
 });
 
-test("generateStandingsPairs gives bye to lowest-ranked without a bye", () => {
+test("generateStandingsPairs gives bye to lowest-ranked player without a bye", () => {
   const players = ["a", "b", "c"].map(P);
-  const s = stateWith(players, [M("1", 1, "a", "b", "a"), M("2", 1, "c", null, "c")], {
-    currentRound: 2,
-  });
-  // standings: a(3), c(3) tie... c had a bye; b has 0 and no bye -> b gets the bye
-  const { bye } = generateStandingsPairs(s, players);
-  assert.equal(bye.id, "b");
+  // Standings a(6), b(3, had bye), c(3, had bye): last is c but c already had
+  // a bye, so the bye goes to a, the only one without.
+  const log = [
+    M("1", 1, "a", "b", "a"),
+    M("2", 1, "c", null, "c"),
+    M("3", 2, "a", "c", "a"),
+    M("4", 2, "b", null, "b"),
+  ];
+  const s = stateWith(players, log, { currentRound: 3 });
+  assert.equal(generateStandingsPairs(s, players).bye.id, "a");
+  // Everyone has had a bye: falls back to the lowest-ranked player.
+  const all = stateWith(players, [...log, M("5", 3, "a", null, "a")], { currentRound: 4 });
+  assert.equal(generateStandingsPairs(all, players).bye.id, "c");
 });
 
 test("generateStandingsPairs excludes dropped players via activePlayers", () => {
