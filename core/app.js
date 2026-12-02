@@ -306,6 +306,8 @@ function renderPlayersTable() {
 
 function renderPairingControls() {
   setVisible("not-ended", !state.ended);
+  // Latest generated round; kept after the tournament ends.
+  bindText("current-round", draftStarted(state) ? state.currentRound - 1 : "");
   if (state.ended) return;
 
   const status = roundGenerationStatus(state);

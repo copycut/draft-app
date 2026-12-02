@@ -15,6 +15,8 @@ export const S = {
   roundTimerBtn: '[data-action="toggle-round-timer"]',
   generateRound: '[data-action="generate-round"]',
   pairingHint: '[data-bind="pairing-hint"]',
+  currentRound: '[data-bind="current-round"]',
+  endTournament: '[data-action="end-tournament"]',
   // Slot contents (match log, players table, add-player form) still use
   // their pre-hook markup until the slot renderers land.
   matchLog: "#match-log",
@@ -96,6 +98,18 @@ export async function finishRound(page) {
     const p1 = buttons.filter({ hasText: /^Player 1$/ });
     await ((await p1.count()) ? p1 : buttons.first()).click();
   }
+}
+
+// Places an optional hook on the tournament screen, as a theme page might.
+export async function addBindToTournament(page, name) {
+  await page.evaluate(
+    ([screen, bind]) => {
+      const span = document.createElement("span");
+      span.dataset.bind = bind;
+      document.querySelector(screen).append(span);
+    },
+    [S.tournamentScreen, name],
+  );
 }
 
 // The players-table row for one player.
