@@ -17,33 +17,38 @@ export const S = {
   pairingHint: '[data-bind="pairing-hint"]',
   currentRound: '[data-bind="current-round"]',
   endTournament: '[data-action="end-tournament"]',
-  // Slot contents (match log, players table, add-player form) still use
-  // their pre-hook markup until the slot renderers land.
-  matchLog: "#match-log",
-  matchEntry: "#match-log .match-entry",
-  matchWinBtn: "#match-log button[data-match]",
-  matchEditBtn: "#match-log button[data-edit]",
-  matchDrawBtn: '#match-log button[data-result="draw"]',
-  matchCancelEdit: "#match-log button[data-cancel-edit]",
+  // Core-rendered slot contents.
+  matchLog: '[data-slot="match-log"]',
+  matchEntry: '[data-slot="match-log"] .match-entry',
+  matchWinBtn: '[data-slot="match-log"] [data-action="set-result"]',
+  matchEditBtn: '[data-slot="match-log"] [data-action="edit-result"]',
+  matchDrawBtn:
+    '[data-slot="match-log"] [data-action="set-result"][data-result="draw"]',
+  matchCancelEdit: '[data-slot="match-log"] [data-action="cancel-edit-result"]',
   // Relative to a match entry / player row (for chained locators).
-  entryResultBtn: "button[data-match]",
-  entryEditBtn: "button[data-edit]",
-  entryDrawBtn: 'button[data-result="draw"]',
-  entryCancelEdit: "button[data-cancel-edit]",
-  rowDropBtn: 'button[data-action="drop"]',
-  matchBye: "#match-log .match-bye",
-  playerNameInput: "#player-name-input",
-  playerDeckInput: "#deck-name-input",
-  addPlayerSubmit: "#add-player-form button[type=submit]",
-  playerRow: "#players-tbody tr",
+  entryResultBtn: '[data-action="set-result"]',
+  entryEditBtn: '[data-action="edit-result"]',
+  entryDrawBtn: '[data-action="set-result"][data-result="draw"]',
+  entryCancelEdit: '[data-action="cancel-edit-result"]',
+  rowDropBtn: '[data-action="drop-player"]',
+  rowDeleteBtn: '[data-action="delete-player"]',
+  matchBye: '[data-slot="match-log"] .match-bye',
+  playerNameInput: '[data-form="add-player"] input[name="player-name"]',
+  playerDeckInput: '[data-form="add-player"] input[name="deck-name"]',
+  addPlayerSubmit: '[data-form="add-player"] button[type=submit]',
+  deckColorBtn: '[data-form="add-player"] [data-action="toggle-deck-color"]',
+  playerRow: '[data-slot="players-table"] tbody tr',
   playerCell: "td",
-  dropBtn: '#players-tbody button[data-action="drop"]',
-  droppedTag: "#players-tbody .dropped-tag",
+  dropBtn: '[data-slot="players-table"] [data-action="drop-player"]',
+  droppedTag: '[data-slot="players-table"] .dropped-tag',
   confirmModal: '[data-modal="confirm"]',
   confirmText: '[data-modal="confirm"] .modal-box p',
   confirmOk: '[data-action="modal-confirm"]',
   updateBar: ".update-bar",
   updateBarReload: '.update-bar [data-action="apply-update"]',
+  // Test-only page with just the required hooks (tests/fixtures).
+  minimalPage: "tests/fixtures/minimal.html",
+  unknownAction: '[data-action="not-a-core-action"]',
 };
 
 // Column index of "Points" in a players-table row.
@@ -90,9 +95,7 @@ export async function finishRound(page) {
   const count = await entries.count();
   for (let i = 0; i < count; i++) {
     const entry = entries.nth(i);
-    const buttons = entry.locator(
-      "button[data-match][data-result]:not(.draw-btn)",
-    );
+    const buttons = entry.locator(`${S.entryResultBtn}:not(.draw-btn)`);
     if ((await buttons.count()) === 0) continue; // locked or bye
     if ((await entry.locator("button.active").count()) > 0) continue; // already set
     const p1 = buttons.filter({ hasText: /^Player 1$/ });

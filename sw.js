@@ -1,6 +1,6 @@
 importScripts("sw-range.js");
 
-const VERSION = "1.12";
+const VERSION = "1.13";
 const CACHE = `draft-app-${VERSION}`;
 
 // Update this list whenever app files are added, moved or removed
@@ -14,6 +14,11 @@ const PRECACHE = [
   "core/draft.js",
   "core/html.js",
   "core/modals.js",
+  "core/render/add-player-form.js",
+  "core/render/deck-colors.js",
+  "core/render/match-log.js",
+  "core/render/players-table.js",
+  "core/render/podium.js",
   "core/sounds.js",
   "core/state.js",
   "core/sw-client.js",

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Minimal theme page</title>
+    <style>
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Only the required hooks, plus a duplicated optional control. -->
+    <section data-screen="select">
+      <button type="button" data-action="select-count" data-count="4">4</button>
+      <button type="button" data-action="select-count" data-count="8">8</button>
+      <button type="button" data-action="open-custom-count">Custom</button>
+    </section>
+
+    <section data-screen="draft">
+      <button type="button" data-action="advance-draft">Advance</button>
+      <button type="button" data-action="skip-draft">Skip</button>
+    </section>
+
+    <section data-screen="tournament">
+      <div data-slot="podium"></div>
+      <ol data-slot="match-log"></ol>
+      <div data-slot="add-player-form"></div>
+      <div data-slot="players-table"></div>
+      <button type="button" data-action="generate-round">Generate</button>
+      <button type="button" data-action="toggle-round-timer">
+        <span data-bind="round-timer-label"></span>
+      </button>
+      <button type="button" data-action="toggle-round-timer">
+        <span data-bind="round-timer-label"></span>
+      </button>
+      <button type="button" data-action="end-tournament">End</button>
+      <button type="button" data-action="clear-data">Clear</button>
+      <button type="button" data-action="not-a-core-action">Theme toy</button>
+    </section>
+
+    <script type="module" src="../../core/app.js"></script>
+  </body>
+</html>

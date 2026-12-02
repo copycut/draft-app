@@ -41,10 +41,79 @@ export function setActionDisabled(action, disabled) {
   }
 }
 
+// Replaces the content of every [data-slot=name]. What the user typed into
+// named text fields is not part of the rendered markup, so it is carried
+// over to the fields of the same name (with focus and caret) in the new
+// content.
 export function fillSlot(name, html) {
   for (const el of all(`[data-slot="${name}"]`)) {
+    const typed = typedFields(el);
     el.innerHTML = html;
+    restoreTypedFields(el, typed);
   }
+}
+
+const TEXT_FIELDS =
+  "input[name]:not([type=checkbox]):not([type=radio]), textarea[name]";
+
+function typedFields(container) {
+  const fields = [];
+  for (const field of container.querySelectorAll(TEXT_FIELDS)) {
+    const focused = field === document.activeElement;
+    if (field.value === "" && !focused) continue;
+    fields.push({
+      name: field.name,
+      value: field.value,
+      focused,
+      selection: focused ? selectionOf(field) : null,
+    });
+  }
+  return fields;
+}
+
+function restoreTypedFields(container, fields) {
+  for (const { name, value, focused, selection } of fields) {
+    const field = [...container.querySelectorAll(TEXT_FIELDS)].find(
+      (f) => f.name === name,
+    );
+    if (!field) continue;
+    field.value = value;
+    if (focused) {
+      field.focus();
+      try {
+        if (selection) field.setSelectionRange(...selection);
+      } catch {
+        // input types without a caret
+      }
+    }
+  }
+}
+
+function selectionOf(field) {
+  try {
+    return field.selectionStart == null
+      ? null
+      : [field.selectionStart, field.selectionEnd];
+  } catch {
+    return null; // input types without a caret
+  }
+}
+
+// One delegated submit listener for every [data-form] element. The handler
+// receives the form; the browser's own submission is prevented.
+export function installForms(handlers) {
+  document.addEventListener("submit", (event) => {
+    const form = event.target.closest?.("[data-form]");
+    if (!form) return;
+    const name = form.dataset.form;
+    const handler = Object.hasOwn(handlers, name) ? handlers[name] : null;
+    if (!handler) {
+      console.warn(`Unknown form "${name}"`);
+      return;
+    }
+    event.preventDefault();
+    handler(form, event);
+  });
 }
 
 // One delegated click listener for every [data-action] element.

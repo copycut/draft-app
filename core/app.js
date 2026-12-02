@@ -25,9 +25,7 @@ import {
   matchById,
   draftStarted,
   activePlayers,
-  statsFor,
   hasAnyResult,
-  compareByStanding,
   roundGenerationStatus,
   generateRandomPairs,
   generateStandingsPairs,
@@ -36,7 +34,10 @@ import {
   newId,
   dropPlayer,
 } from "./tournament.js";
-import { escapeHtml } from "./html.js";
+import { render as renderPodium } from "./render/podium.js";
+import { render as renderMatchLog } from "./render/match-log.js";
+import { render as renderPlayersTable } from "./render/players-table.js";
+import { render as renderAddPlayerForm } from "./render/add-player-form.js";
 import { createSoundPlayer } from "./sounds.js";
 import { createTicker } from "./ticker.js";
 import {
@@ -45,7 +46,9 @@ import {
   showScreen,
   setRootState,
   setActionDisabled,
+  fillSlot,
   installActions,
+  installForms,
 } from "./dom.js";
 import { confirmModal, askPlayerCount, modalActions } from "./modals.js";
 import { applyUpdate } from "./sw-client.js";
@@ -59,16 +62,15 @@ let draftTimer = newTimer(0);
 let draftPhaseChanged = true;
 let editingMatchId = null; // a locked match-log entry currently opened for correction
 let starfield = null;
-let pendingDeckColors = [];
-const DECK_COLORS = ["W", "U", "B", "R", "G"];
-const DECK_COLOR_ICON = {
-  W: "assets/white.svg",
-  U: "assets/blue.svg",
-  B: "assets/black.svg",
-  R: "assets/red.svg",
-  G: "assets/green.svg",
+let pendingDeckColors = []; // deck colors picked in the add-player form
+
+// Default slot renderers: render(state, ctx) -> HTML string.
+const renderers = {
+  podium: renderPodium,
+  "match-log": renderMatchLog,
+  "players-table": renderPlayersTable,
+  "add-player-form": renderAddPlayerForm,
 };
-const DECK_COLORLESS_ICON = "assets/gray.svg";
 
 const SOUND_FILES = {
   defaultBell: "sounds/default-theme-bell.mp3",
@@ -126,182 +128,34 @@ const syncTicker = ticker.sync;
 function renderAll() {
   renderScreens();
   renderDraftScreen();
-  renderPodium();
-  renderMatchLog();
-  renderPlayersTable();
+  renderSlots();
+  renderTournamentHooks();
   renderPairingControls();
-  renderAddPlayerForm();
 }
 
-function renderPodium() {
-  const podium = document.getElementById("podium");
-  const shouldAnimate = animatePodiumNextRender;
+function slotContext() {
+  return {
+    editingMatchId,
+    animatePodium: animatePodiumNextRender,
+    pendingDeckColors: [...pendingDeckColors],
+  };
+}
+
+function renderSlot(name, ctx = slotContext()) {
+  fillSlot(name, renderers[name](state, ctx));
+}
+
+function renderSlots() {
+  const ctx = slotContext();
   animatePodiumNextRender = false;
-  podium.innerHTML = "";
+  for (const name of Object.keys(renderers)) renderSlot(name, ctx);
+}
+
+function renderTournamentHooks() {
   bindText("tournament-date", state.tournamentDate || "");
-
-  const hasStandings = state.players.length > 0 && hasAnyResult(state);
-  setVisible("has-standings", hasStandings);
-  if (!hasStandings) return;
-
-  const top3 = [...state.players].sort(compareByStanding(state)).slice(0, 3);
-
-  const medals = ["🥇", "🥈", "🥉"];
-
-  top3.forEach((player, index) => {
-    const card = document.createElement("div");
-    card.className = `podium-card rank-${index + 1}${shouldAnimate ? " podium-animate" : ""}`;
-    card.innerHTML = `
-      <div class="medal">${medals[index]}</div>
-      <div class="name">${escapeHtml(player.name)}</div>
-      <div class="deck">${escapeHtml(player.deck)}</div>
-      <div class="points">${statsFor(state, player.id).points} pts</div>
-    `;
-    podium.appendChild(card);
-  });
-}
-
-function renderMatchLog() {
-  const hasLog = state.matchLog.length > 0 && !state.ended;
-  setVisible("has-match-log", hasLog);
-  if (!hasLog) return;
-
-  const log = document.getElementById("match-log");
-  log.innerHTML = "";
-
-  const activeRound = state.currentRound - 1;
-
-  state.matchLog.forEach((entry) => {
-    const p1 = playerById(state, entry.player1Id);
-    const p2 = playerById(state, entry.player2Id);
-    const li = document.createElement("li");
-    li.className = "match-entry";
-    // Current-round matches show result buttons; past rounds and forfeits
-    // are locked text that opens for correction when tapped.
-    const editing = entry.id === editingMatchId;
-    const open =
-      editing || (entry.round === activeRound && !entry.forfeit);
-    let pairingHtml;
-    if (entry.player2Id == null) {
-      pairingHtml = byeResultHtml(p1);
-    } else if (open) {
-      pairingHtml = matchPairingButtonsHtml(entry, p1, p2, editing);
-    } else {
-      pairingHtml = matchPairingResultHtml(entry, p1, p2);
-    }
-    li.innerHTML = `
-      <span class="match-round">Round ${entry.round}</span>
-      <span class="match-pairing">${pairingHtml}</span>
-    `;
-    log.appendChild(li);
-  });
-
-  log.querySelectorAll("button[data-match]").forEach((btn) => {
-    btn.addEventListener("click", onMatchResultClick);
-  });
-  log.querySelectorAll("button[data-edit]").forEach((btn) => {
-    btn.addEventListener("click", onEditMatchClick);
-  });
-  log.querySelectorAll("button[data-cancel-edit]").forEach((btn) => {
-    btn.addEventListener("click", onCancelEditMatchClick);
-  });
-}
-
-function byeResultHtml(player) {
-  const name = player ? escapeHtml(player.name) : "?";
-  return `<span class="match-result match-bye">${name} — Bye</span>`;
-}
-
-function matchPairingButtonsHtml(entry, p1, p2, editing) {
-  const cancelHtml = editing
-    ? `<button type="button" class="btn btn-outline match-btn" data-cancel-edit="${entry.id}">Cancel</button>`
-    : "";
-  return `
-    ${matchPlayerButtonHtml(entry, p1)}
-    <span class="vs">vs</span>
-    ${matchPlayerButtonHtml(entry, p2)}
-    <button type="button" class="btn match-btn draw-btn ${entry.result === "draw" ? "active" : ""}" data-match="${entry.id}" data-result="draw">Draw</button>
-    ${cancelHtml}
-  `;
-}
-
-function matchPlayerButtonHtml(entry, player) {
-  if (!player) return "?";
-  const isWinner = entry.result === player.id;
-  return `<button type="button" class="btn match-btn win-btn ${isWinner ? "active" : ""}" data-match="${entry.id}" data-result="${player.id}">${escapeHtml(player.name)}</button>`;
-}
-
-function matchPairingResultHtml(entry, p1, p2) {
-  const p1Name = p1 ? escapeHtml(p1.name) : "?";
-  const p2Name = p2 ? escapeHtml(p2.name) : "?";
-  let outcome;
-  if (entry.result === "draw") {
-    outcome = "Draw";
-  } else if (entry.result == null) {
-    outcome = "Pending";
-  } else {
-    const winner = [p1, p2].find((p) => p && p.id === entry.result) || null;
-    outcome = `<strong>${winner ? escapeHtml(winner.name) : "?"}</strong> won`;
-    if (entry.forfeit) {
-      const dropped = playerById(state, entry.forfeit);
-      outcome += ` (${dropped ? escapeHtml(dropped.name) : "?"} dropped)`;
-    }
-  }
-  return `<button type="button" class="match-result match-edit-btn" data-edit="${entry.id}" aria-label="Correct this result">${p1Name} vs ${p2Name} — ${outcome} <span class="match-edit-icon" aria-hidden="true">✎</span></button>`;
-}
-
-function dropButtonHtml(player) {
-  return `<button type="button" class="btn btn-outline btn-danger btn-delete" data-action="drop" data-player="${player.id}" aria-label="Drop ${escapeHtml(player.name)}">Drop</button>`;
-}
-
-function playerActionHtml(player) {
-  if (!draftStarted(state)) return deleteButtonHtml(player);
-  if (!state.ended && !player.dropped) return dropButtonHtml(player);
-  return "";
-}
-
-function deleteButtonHtml(player) {
-  return `<button type="button" class="btn btn-outline btn-danger btn-delete" data-action="delete" data-player="${player.id}" aria-label="Remove ${escapeHtml(player.name)}">Delete</button>`;
-}
-
-function deckCellHtml(player) {
-  const colors = player.colors || [];
-  const icons = colors.length
-    ? DECK_COLORS.filter((c) => colors.includes(c)).map(
-        (c) =>
-          `<img class="deck-color-icon" src="${DECK_COLOR_ICON[c]}" width="16" height="16" alt="" />`,
-      )
-    : [
-        `<img class="deck-color-icon" src="${DECK_COLORLESS_ICON}" width="16" height="16" alt="" />`,
-      ];
-  return `<div class="deck-cell">${icons.join("")}<span>${escapeHtml(player.deck)}</span></div>`;
-}
-
-function renderPlayersTable() {
-  const tbody = document.getElementById("players-tbody");
-  tbody.innerHTML = "";
-
-  const sortedPlayers = [...state.players].sort(compareByStanding(state));
-
-  sortedPlayers.forEach((player, index) => {
-    const stats = statsFor(state, player.id);
-    const tr = document.createElement("tr");
-    tr.classList.toggle("dropped", Boolean(player.dropped));
-    const droppedTag = player.dropped
-      ? ` <span class="dropped-tag">Dropped</span>`
-      : "";
-    tr.innerHTML = `
-      <td>#${index + 1}</td>
-      <td>${escapeHtml(player.name)}${droppedTag}</td>
-      <td>${deckCellHtml(player)}</td>
-      <td>${stats.wins}</td>
-      <td>${stats.draws}</td>
-      <td>${stats.losses}</td>
-      <td>${stats.points}</td>
-      <td>${playerActionHtml(player)}</td>
-    `;
-    tbody.appendChild(tr);
-  });
+  setVisible("has-standings", state.players.length > 0 && hasAnyResult(state));
+  setVisible("has-match-log", state.matchLog.length > 0 && !state.ended);
+  setVisible("roster-open", !draftStarted(state));
 }
 
 function renderPairingControls() {
@@ -358,17 +212,15 @@ function onRoundTimerBtnClick() {
   syncTicker();
 }
 
-function renderAddPlayerForm() {
-  setVisible("roster-open", !draftStarted(state));
-}
-
 function applyTheme(theme) {
   if (theme === "lcars") {
     document.documentElement.dataset.theme = "lcars";
   } else {
     delete document.documentElement.dataset.theme;
   }
-  document.getElementById("theme-select").value = theme;
+  // Known leftover (moves to the theme in a later task): the theme <select>.
+  const select = document.getElementById("theme-select");
+  if (select) select.value = theme;
   if (starfield) {
     if (theme === "lcars") starfield.start();
     else starfield.stop();
@@ -392,7 +244,9 @@ function initTheme() {
 // center and a depth that shrinks over time, so it appears to grow and
 // streak outward toward the viewer, then resets far away.
 function createStarfield() {
+  // Known leftover (moves to the LCARS theme in a later task).
   const canvas = document.getElementById("lcars-starfield");
+  if (!canvas) return { start() {}, stop() {} };
   const ctx = canvas.getContext("2d");
   const STAR_COUNT = 500;
   const SPEED = 0.0035;
@@ -627,12 +481,10 @@ async function onOpenCustomCountClick() {
 
 // ---- Event handlers ----
 
-function onMatchResultClick(e) {
-  const btn = e.currentTarget;
-  const matchId = btn.dataset.match;
-  const result = btn.dataset.result;
-  const entry = matchById(state, matchId);
+function onSetResultClick(el) {
+  const entry = matchById(state, el.dataset.match);
   if (!entry) return;
+  const result = el.dataset.result;
 
   if (entry.id === editingMatchId) {
     // Correcting a locked result: always set it (never back to pending,
@@ -648,14 +500,14 @@ function onMatchResultClick(e) {
   renderAll();
 }
 
-function onEditMatchClick(e) {
-  editingMatchId = e.currentTarget.dataset.edit;
-  renderMatchLog();
+function onEditResultClick(el) {
+  editingMatchId = el.dataset.match;
+  renderSlot("match-log");
 }
 
-function onCancelEditMatchClick() {
+function onCancelEditResultClick() {
   editingMatchId = null;
-  renderMatchLog();
+  renderSlot("match-log");
 }
 
 async function onDropPlayerClick(el) {
@@ -698,12 +550,11 @@ async function onDeletePlayerClick(el) {
   renderAll();
 }
 
-function onAddPlayerSubmit(e) {
-  e.preventDefault();
+function onAddPlayerSubmit(form) {
   if (draftStarted(state)) return;
 
-  const nameInput = document.getElementById("player-name-input");
-  const deckInput = document.getElementById("deck-name-input");
+  const nameInput = form.elements.namedItem("player-name");
+  const deckInput = form.elements.namedItem("deck-name");
   const name = nameInput.value.trim();
   const deck = deckInput.value.trim();
   if (!name || !deck) return;
@@ -715,36 +566,22 @@ function onAddPlayerSubmit(e) {
     colors: [...pendingDeckColors],
   });
 
-  nameInput.value = "";
-  deckInput.value = "";
-  resetDeckColorToggles();
+  form.reset();
+  pendingDeckColors = [];
 
   saveState(state);
   renderAll();
 }
 
-function resetDeckColorToggles() {
-  pendingDeckColors = [];
-  document
-    .querySelectorAll("#deck-color-toggles .color-toggle-btn")
-    .forEach((btn) => {
-      btn.classList.remove("active");
-      btn.setAttribute("aria-pressed", "false");
-    });
-}
-
-function onDeckColorToggleClick(e) {
-  const btn = e.currentTarget;
-  const color = btn.dataset.color;
+function onToggleDeckColorClick(el) {
+  const color = el.dataset.color;
   const index = pendingDeckColors.indexOf(color);
   if (index === -1) {
     pendingDeckColors.push(color);
   } else {
     pendingDeckColors.splice(index, 1);
   }
-  const active = pendingDeckColors.includes(color);
-  btn.classList.toggle("active", active);
-  btn.setAttribute("aria-pressed", String(active));
+  renderSlot("add-player-form");
 }
 
 function onGenerateRoundClick() {
@@ -800,15 +637,11 @@ async function onClearDataClick() {
 
 starfield = createStarfield();
 initTheme();
+// Known leftover (moves to the theme in a later task): the theme <select>.
 document
   .getElementById("theme-select")
-  .addEventListener("change", (e) => setTheme(e.target.value));
-document
-  .getElementById("add-player-form")
-  .addEventListener("submit", onAddPlayerSubmit);
-document
-  .querySelectorAll("#deck-color-toggles .color-toggle-btn")
-  .forEach((btn) => btn.addEventListener("click", onDeckColorToggleClick));
+  ?.addEventListener("change", (e) => setTheme(e.target.value));
+installForms({ "add-player": onAddPlayerSubmit });
 installActions({
   "select-count": (el) => onSelectPlayerCountClick(Number(el.dataset.count)),
   "open-custom-count": onOpenCustomCountClick,
@@ -820,9 +653,12 @@ installActions({
   "end-tournament": onEndTournamentClick,
   "clear-data": onClearDataClick,
   "apply-update": applyUpdate,
-  // Players-table buttons (renamed with the slot renderers).
-  drop: onDropPlayerClick,
-  delete: onDeletePlayerClick,
+  "set-result": onSetResultClick,
+  "edit-result": onEditResultClick,
+  "cancel-edit-result": onCancelEditResultClick,
+  "drop-player": onDropPlayerClick,
+  "delete-player": onDeletePlayerClick,
+  "toggle-deck-color": onToggleDeckColorClick,
   ...modalActions,
 });
 

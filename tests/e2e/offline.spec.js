@@ -57,7 +57,7 @@ test("new version shows update bar and only reloads on tap", async ({ page }) =>
 
   server.setTransform((p, body) =>
     p.endsWith("/sw.js")
-      ? body.replace('const VERSION = "1.12"', 'const VERSION = "9.99"')
+      ? body.replace(/const VERSION = "[^"]+"/, 'const VERSION = "9.99"')
       : body,
   );
   await page.evaluate(async () => {
