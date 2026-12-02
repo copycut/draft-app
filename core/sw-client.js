@@ -3,9 +3,20 @@
 
 let waiting = null; // the new worker waiting to take over, once offered
 
-// The update bar's "Reload" (action "apply-update", registered by app.js).
+// The update bar's "Reload" (action "apply-update").
 export function applyUpdate() {
   if (waiting) waiting.postMessage({ type: "SKIP_WAITING" });
+}
+
+// The bar's Reload is handled here, not by the app's action dispatcher, so it
+// works on any page, even one whose app failed to start.
+let reloadListening = false;
+function listenForReload() {
+  if (reloadListening) return;
+  reloadListening = true;
+  document.addEventListener("click", (event) => {
+    if (event.target.closest?.('[data-action="apply-update"]')) applyUpdate();
+  });
 }
 
 export function shouldRegister(hostname, forced) {
@@ -15,6 +26,7 @@ export function shouldRegister(hostname, forced) {
 
 function showUpdateBar() {
   if (document.querySelector(".update-bar")) return;
+  listenForReload();
   const bar = document.createElement("div");
   bar.className = "update-bar";
   bar.setAttribute("role", "status");

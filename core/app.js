@@ -51,7 +51,6 @@ import {
   installForms,
 } from "./dom.js";
 import { confirmModal, askPlayerCount, modalActions } from "./modals.js";
-import { applyUpdate } from "./sw-client.js";
 
 let state = loadState();
 let animatePodiumNextRender = false;
@@ -556,7 +555,9 @@ export function boot(theme) {
       "toggle-round-timer": onRoundTimerBtnClick,
       "end-tournament": onEndTournamentClick,
       "clear-data": onClearDataClick,
-      "apply-update": applyUpdate,
+      // Handled by core/sw-client.js's own listener (works even if boot
+      // failed); listed so the dispatcher knows the action.
+      "apply-update": () => {},
       "set-result": onSetResultClick,
       "edit-result": onEditResultClick,
       "cancel-edit-result": onCancelEditResultClick,

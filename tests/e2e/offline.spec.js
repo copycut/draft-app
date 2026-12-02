@@ -93,6 +93,29 @@ test("new version shows update bar and only reloads on tap", async ({ page }) =>
   expect(await page.evaluate(() => caches.keys())).toEqual(["draft-app-9.99"]);
 });
 
+test("update bar Reload works on the chooser (no app booted)", async ({ page }) => {
+  await page.goto(server.url + "index.html?choose");
+  await expect(page.locator(S.chooser)).toBeVisible();
+  await waitControlled(page);
+
+  server.setTransform((p, body) =>
+    p.endsWith("/sw.js")
+      ? body.replace(/const VERSION = "[^"]+"/, 'const VERSION = "9.99"')
+      : body,
+  );
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    await reg.update();
+  });
+  await expect(page.locator(S.updateBar)).toBeVisible();
+
+  const navigated = page.waitForEvent("framenavigated", (f) => f === page.mainFrame());
+  await page.locator(S.updateBarReload).click();
+  await navigated;
+  await expect(page.locator(S.chooser)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(["draft-app-9.99"]);
+});
+
 test("first install does not reload the page", async ({ page }) => {
   let navigations = 0;
   page.on("framenavigated", (f) => {

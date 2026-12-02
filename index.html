@@ -85,7 +85,6 @@
     <script type="module">
       import { resolveLanding } from "./core/landing.js";
       import { STORAGE_KEY } from "./core/state.js";
-      import { applyUpdate } from "./core/sw-client.js";
       import {
         THEMES,
         DEFAULT_THEME,
@@ -142,12 +141,6 @@
         }
         chooser.classList.remove("hidden");
       }
-
-      // The service worker's update bar (core/sw-client.js) uses the core's
-      // "apply-update" action, but this page doesn't boot the core.
-      document.addEventListener("click", (event) => {
-        if (event.target.closest('[data-action="apply-update"]')) applyUpdate();
-      });
     </script>
     <script type="module">
       import { initServiceWorker } from "./core/sw-client.js";
