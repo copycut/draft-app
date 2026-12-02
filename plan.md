@@ -362,8 +362,10 @@ actions (theme-only controls use their own listeners). Nothing under
 assets), add `<name>: { page: "<name>.html", label: "…" }` to `THEMES` in
 `themes/index.js`, copy a theme page to `<name>.html` and adjust its
 links, import, markup and decoration, then add the new files to the
-precache list in `sw.js` and bump `VERSION`. Add the page as a Playwright
-project in `playwright.config.js` so the app specs run against it.
+precache list in `sw.js` and bump `VERSION`. Add a chooser preview rule
+(`[data-theme-choice="<name>"] .chooser-preview`) to the `<style>` in
+`index.html`. Add the page as a Playwright project in `playwright.config.js`
+so the app specs run against it.
 
 ### Theme chooser (`index.html`)
 
@@ -382,6 +384,9 @@ project in `playwright.config.js` so the app specs run against it.
 - Opening a theme page directly also saves it as the last-used theme.
 - Switching theme mid-tournament is safe: every page reads the same saved
   state, including running round and pick timers.
+- After a reload (theme switch, update) with a timer running, a "Tap to
+  enable sound" bar appears at the top: iOS keeps sounds locked until a
+  gesture. Any tap on the page unlocks them and removes the bar.
 - LCARS plays its "selected" chirp on the first tap after being chosen
   (a one-shot `sessionStorage` flag set by the chooser and cleared by the
   page after boot).
@@ -400,7 +405,10 @@ versioned cache (`draft-app-<VERSION>`).
    sync with the files: add new files, remove deleted ones. A missing file
    makes install fail, which keeps the old version running instead of
    breaking it. `npm run test:unit` checks the list against the files on disk.
-3. Push to GitHub Pages. Open the app on the iPad: an "Update available"
+3. Don't deploy during an event: a page left open from the old version can,
+   within GitHub Pages' 10-minute HTTP cache window, request files the new
+   version deleted.
+4. Push to GitHub Pages. Open the app on the iPad: an "Update available"
    bar appears once the new version is installed; tapping Reload applies it.
    The page never reloads by itself, so a round in progress is not interrupted.
 
