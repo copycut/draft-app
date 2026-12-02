@@ -4,7 +4,7 @@
 import { THEME_SWITCHED_KEY } from "../index.js";
 import { createStarfield } from "./starfield.js";
 
-const sound = (file) => new URL(`sounds/${file}`, import.meta.url).href;
+const sound = (file) => new URL(`./sounds/${file}`, import.meta.url).href;
 
 const SELECTED = sound("selected.mp3");
 const HAILS = [
