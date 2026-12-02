@@ -24,11 +24,14 @@ function parsePrecache() {
   const start = lines.findIndex((l) => l.trim() === "// PRECACHE-START");
   const end = lines.findIndex((l) => l.trim() === "// PRECACHE-END");
   assert.ok(start >= 0 && end > start, "PRECACHE markers not found");
-  return lines
-    .slice(start + 1, end)
-    .map((l) => l.match(/"([^"]+)"/))
-    .filter(Boolean)
-    .map((m) => m[1]);
+  const entries = [];
+  for (const l of lines.slice(start + 1, end)) {
+    if (l.trim() === "" || /^\s*\/\//.test(l)) continue;
+    const m = l.match(/^\s*"([^"]+)",\s*$/);
+    assert.ok(m, `malformed precache line (need one "path", per line): ${l}`);
+    entries.push(m[1]);
+  }
+  return entries;
 }
 
 test("precache list matches app files", () => {
@@ -50,7 +53,9 @@ test("precache list matches app files", () => {
 });
 
 test("precache includes ./ and VERSION is major.minor", () => {
-  assert.ok(parsePrecache().includes("./"));
+  const entries = parsePrecache();
+  assert.equal(entries[0], "./", '"./" must be the first entry');
+  assert.equal(new Set(entries).size, entries.length, "duplicate precache entries");
   const m = sw.match(/const VERSION = "([^"]+)";/);
   assert.ok(m, "VERSION not found");
   assert.match(m[1], /^\d+\.\d+$/);
