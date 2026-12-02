@@ -1,0 +1,108 @@
+import { test, expect } from "@playwright/test";
+import {
+  openApp,
+  chooseCount,
+  skipDraft,
+  addPlayers,
+  generateRound,
+  text,
+  S,
+} from "./helpers/app.js";
+
+test("draft timer counts from wall clock", async ({ page }) => {
+  // Frozen time keeps the countdown deterministic.
+  await page.clock.install({ time: 1_700_000_000_000 });
+  await page.clock.pauseAt(1_700_000_001_000);
+  await openApp(page);
+  await chooseCount(page, 8);
+  expect(await text(page, "draftTimer")).toBe("60");
+
+  await page.locator(S.draftTimerBtn).click();
+  await page.clock.runFor(10_000);
+  expect(await text(page, "draftTimer")).toBe("50");
+
+  // The system clock jumps (device sleep): the countdown follows the wall clock.
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.setSystemTime(now + 30_000);
+  await page.clock.runFor(300);
+  expect(await text(page, "draftTimer")).toBe("20");
+
+  await page.locator(S.draftTimerBtn).click();
+  expect(await text(page, "draftTimerBtn")).toBe("Resume");
+  await page.clock.runFor(5_000);
+  expect(await text(page, "draftTimer")).toBe("20");
+
+  await page.locator(S.draftTimerBtn).click();
+  await page.clock.runFor(21_000);
+  expect(await text(page, "draftTimer")).toBe("0");
+  await expect(page.locator(S.draftTimerBtn)).toBeDisabled();
+});
+
+test("round timer survives reloads", async ({ page }) => {
+  // Freeze time so real time spent reloading doesn't leak into the countdown.
+  await page.clock.install({ time: 1_700_000_000_000 });
+  await page.clock.pauseAt(1_700_000_001_000);
+  await openApp(page);
+  await chooseCount(page, 8);
+  await skipDraft(page);
+  await addPlayers(page, 8);
+  await generateRound(page);
+  expect(await text(page, "roundTimer")).toBe("50:00");
+
+  await page.locator(S.roundTimerBtn).click();
+  await page.clock.fastForward(300_000);
+  expect(await text(page, "roundTimer")).toBe("45:00");
+
+  await page.reload();
+  await page.clock.runFor(1000);
+  expect(await text(page, "roundTimer")).toBe("44:59");
+  expect(await text(page, "roundTimerBtn")).toBe("Pause");
+
+  await page.locator(S.roundTimerBtn).click();
+  await page.reload();
+  await page.clock.runFor(10_000);
+  expect(await text(page, "roundTimer")).toBe("44:59");
+  expect(await text(page, "roundTimerBtn")).toBe("Resume");
+
+  await page.locator(S.roundTimerBtn).click();
+  // fastForward: one tick is enough, and runFor would fire ~10k ticks.
+  await page.clock.fastForward(2_700_000);
+  expect(await text(page, "roundTimer")).toBe("0:00");
+  await expect(page.locator(S.roundTimerBtn)).toBeDisabled();
+
+  await page.reload();
+  expect(await text(page, "roundTimer")).toBe("0:00");
+  await expect(page.locator(S.roundTimerBtn)).toBeDisabled();
+});
+
+test("wake lock follows running timers", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__wakeLockCalls = [];
+    Object.defineProperty(navigator, "wakeLock", {
+      configurable: true,
+      value: {
+        request: async () => {
+          window.__wakeLockCalls.push("request");
+          return {
+            addEventListener() {},
+            release: async () => {
+              window.__wakeLockCalls.push("release");
+            },
+          };
+        },
+      },
+    });
+  });
+  await openApp(page);
+  await chooseCount(page, 8);
+
+  await page.locator(S.draftTimerBtn).click();
+  await expect
+    .poll(() => page.evaluate(() => window.__wakeLockCalls))
+    .toEqual(["request"]);
+
+  await page.locator(S.draftTimerBtn).click();
+  await expect
+    .poll(() => page.evaluate(() => window.__wakeLockCalls))
+    .toEqual(["request", "release"]);
+});

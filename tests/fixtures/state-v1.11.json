@@ -1,0 +1,127 @@
+{
+  "players": [
+    {
+      "id": "1700000001000-kelxp7",
+      "name": "Player 1",
+      "deck": "Deck 1",
+      "colors": []
+    },
+    {
+      "id": "1700000001000-liszop",
+      "name": "Player 2",
+      "deck": "Deck 2",
+      "colors": []
+    },
+    {
+      "id": "1700000001000-q8oiud",
+      "name": "Player 3",
+      "deck": "Deck 3",
+      "colors": [],
+      "dropped": true
+    },
+    {
+      "id": "1700000001000-yxkdcb",
+      "name": "Player 4",
+      "deck": "Deck 4",
+      "colors": []
+    },
+    {
+      "id": "1700000001000-3zzult",
+      "name": "Player 5",
+      "deck": "Deck 5",
+      "colors": []
+    },
+    {
+      "id": "1700000001000-i2si1b",
+      "name": "Player 6",
+      "deck": "Deck 6",
+      "colors": []
+    },
+    {
+      "id": "1700000001000-rtoy51",
+      "name": "Player 7",
+      "deck": "Deck 7",
+      "colors": []
+    },
+    {
+      "id": "1700000001000-1z38cm",
+      "name": "Player 8",
+      "deck": "Deck 8",
+      "colors": []
+    }
+  ],
+  "matchLog": [
+    {
+      "id": "1700000001000-xr48vv",
+      "round": 1,
+      "player1Id": "1700000001000-liszop",
+      "player2Id": "1700000001000-3zzult",
+      "result": "1700000001000-liszop"
+    },
+    {
+      "id": "1700000001000-zy90oi",
+      "round": 1,
+      "player1Id": "1700000001000-i2si1b",
+      "player2Id": "1700000001000-q8oiud",
+      "result": "1700000001000-i2si1b"
+    },
+    {
+      "id": "1700000001000-ht3dlt",
+      "round": 1,
+      "player1Id": "1700000001000-1z38cm",
+      "player2Id": "1700000001000-rtoy51",
+      "result": "1700000001000-1z38cm"
+    },
+    {
+      "id": "1700000001000-be7s5o",
+      "round": 1,
+      "player1Id": "1700000001000-kelxp7",
+      "player2Id": "1700000001000-yxkdcb",
+      "result": "1700000001000-kelxp7"
+    },
+    {
+      "id": "1700000001000-b9088a",
+      "round": 2,
+      "player1Id": "1700000001000-kelxp7",
+      "player2Id": "1700000001000-liszop",
+      "result": null
+    },
+    {
+      "id": "1700000001000-ycrytv",
+      "round": 2,
+      "player1Id": "1700000001000-i2si1b",
+      "player2Id": "1700000001000-1z38cm",
+      "result": null
+    },
+    {
+      "id": "1700000001000-r4kf35",
+      "round": 2,
+      "player1Id": "1700000001000-q8oiud",
+      "player2Id": "1700000001000-yxkdcb",
+      "result": "1700000001000-yxkdcb",
+      "forfeit": "1700000001000-q8oiud"
+    },
+    {
+      "id": "1700000001000-t4c3kv",
+      "round": 2,
+      "player1Id": "1700000001000-3zzult",
+      "player2Id": "1700000001000-rtoy51",
+      "result": null
+    }
+  ],
+  "currentRound": 3,
+  "ended": false,
+  "screen": "tournament",
+  "draftMode": 8,
+  "draft": {
+    "pack": 1,
+    "pick": 1,
+    "phase": "pick"
+  },
+  "tournamentDate": "14/11/2023",
+  "roundTimer": {
+    "started": true,
+    "endsAt": 1700003001000,
+    "remaining": 3000
+  }
+}
