@@ -62,7 +62,15 @@ const PRECACHE = [
 
 self.addEventListener("install", (event) => {
   // No skipWaiting here: activation waits for the page's SKIP_WAITING message.
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+  // cache: "reload" skips the HTTP cache (GitHub Pages serves max-age=600),
+  // so the new cache never mixes in files from the previous version.
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) =>
+        cache.addAll(PRECACHE.map((url) => new Request(url, { cache: "reload" }))),
+      ),
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -87,7 +95,10 @@ self.addEventListener("fetch", (event) => {
   if (new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(
     (async () => {
-      const hit = await caches.match(request, { ignoreSearch: true });
+      // Only this version's cache: a newer worker's cache (installed, not yet
+      // active) must not leak files into the page this worker controls.
+      const cache = await caches.open(CACHE);
+      const hit = await cache.match(request, { ignoreSearch: true });
       if (hit) {
         const range = request.headers.get("Range");
         return range ? self.rangeResponse(hit, range) : hit;
