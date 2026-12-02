@@ -27,10 +27,17 @@ export async function initServiceWorker({
   if (!("serviceWorker" in navigator)) return;
   if (!shouldRegister(location.hostname, forced)) return;
 
+  // First-ever install: clients.claim() fires controllerchange, but there is
+  // no old version to replace, so no reload.
+  let controlled = !!navigator.serviceWorker.controller;
   let reloading = false;
   let waiting = null;
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!controlled) {
+      controlled = true; // first claim of this tab: nothing to replace
+      return;
+    }
     if (reloading) return;
     reloading = true;
     location.reload();

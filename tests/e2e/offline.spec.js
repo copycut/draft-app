@@ -70,11 +70,31 @@ test("new version shows update bar and only reloads on tap", async ({ page }) =>
   expect(navigations).toBe(0);
   await expect(page.locator(S.roundTimerBtn)).toHaveText("Pause");
 
+  const before = await text(page, "roundTimer");
+  const navigated = page.waitForEvent("framenavigated", (f) => f === page.mainFrame());
   await page.locator(S.updateBarReload).click();
-  await page.waitForFunction(
-    async () => (await caches.keys()).join() === "draft-app-9.99",
-  );
+  await navigated;
+  await page.waitForLoadState("load");
   await expect(page.locator(S.roundTimerBtn)).toHaveText("Pause");
+  const toSec = (t) => t.split(":").reduce((a, n) => a * 60 + Number(n), 0);
+  await expect
+    .poll(async () => toSec(await text(page, "roundTimer")))
+    .toBeLessThan(toSec(before));
+  await page.waitForTimeout(1500);
   expect(navigations).toBe(1);
   expect(await page.evaluate(() => caches.keys())).toEqual(["draft-app-9.99"]);
+});
+
+test("first install does not reload the page", async ({ page }) => {
+  let navigations = 0;
+  page.on("framenavigated", (f) => {
+    if (f === page.mainFrame()) navigations++;
+  });
+  await openApp(page, server.url + "index.html");
+  await waitControlled(page);
+  await chooseCount(page, 8);
+  await page.waitForTimeout(2000);
+  expect(navigations).toBe(1); // the initial load only
+  await expect(page.locator(S.draftScreen)).toBeVisible();
+  await expect(page.locator(S.playerCountScreen)).toBeHidden();
 });
