@@ -19,6 +19,8 @@ test("easterEgg: borg wins over klingon, accents ignored, else null", () => {
   assert.equal(easterEgg({ name: "Borg", deck: "Klingon" }), "borg");
   assert.equal(easterEgg({ name: "Alice", deck: "Justice" }), null);
   assert.equal(easterEgg({ name: "Qonos", deck: "" }), null);
+  assert.equal(easterEgg({ name: "x", deck: "Qo'nos" }), "klingon");
+  assert.equal(easterEgg({ name: "x", deck: "Borg Cube" }), "borg");
 });
 
 test("alertThreshold", () => {
@@ -26,6 +28,8 @@ test("alertThreshold", () => {
   assert.equal(alertThreshold("draft", 25), 10);
   assert.equal(alertThreshold("draft", 20), 5);
   assert.equal(alertThreshold("draft", 10), 5);
+  assert.equal(alertThreshold("draft", 21), 10);
+  assert.equal(alertThreshold("draft", 24), 10);
   assert.equal(alertThreshold("round", 3000), 60);
 });
 
@@ -34,6 +38,7 @@ test("inAlert", () => {
   assert.equal(inAlert("draft", 11, 40, true), false);
   assert.equal(inAlert("draft", 10, 40, false), false);
   assert.equal(inAlert("draft", 0, 40, true), false);
+  assert.equal(inAlert("draft", 10, 24, true), true);
 });
 
 test("keyboardUp", () => {
@@ -66,4 +71,5 @@ test("gaugeLit", () => {
   assert.equal(gaugeLit(20, 40, 30), 15);
   assert.equal(gaugeLit(0.1, 40, 30), 1);
   assert.equal(gaugeLit(0, 40, 30), 0);
+  assert.equal(gaugeLit(5, 0, 30), 0);
 });

@@ -14,7 +14,7 @@ export function easterEgg({ name = "", deck = "" }) {
 // Seconds left at which a timer starts flashing.
 export function alertThreshold(timer, fullSeconds) {
   if (timer === "round") return 60;
-  return fullSeconds >= 25 ? 10 : 5;
+  return fullSeconds > 20 ? 10 : 5;
 }
 
 export function inAlert(timer, remaining, fullSeconds, running) {
@@ -49,6 +49,7 @@ export function bandColors(colors) {
 
 // Lit segments of a gauge, clamped to 0..segments.
 export function gaugeLit(remaining, fullSeconds, segments) {
+  if (fullSeconds <= 0) return 0;
   const n = Math.ceil((remaining / fullSeconds) * segments);
   return Math.min(segments, Math.max(0, n));
 }
