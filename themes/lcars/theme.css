@@ -2105,6 +2105,9 @@ html[data-keyboard] .lcars-reg-last {
 /* ---- 4. Core overlays ---- */
 
 .modal {
+  /* Above the sticky table headers (z-index 1), below the core
+     update / sound bars (z-index 1000). */
+  z-index: 100;
   background: rgba(0, 0, 0, 0.75);
 }
 
