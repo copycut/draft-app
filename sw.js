@@ -1,6 +1,6 @@
 importScripts("sw-range.js");
 
-const VERSION = "1.15";
+const VERSION = "1.16";
 const CACHE = `draft-app-${VERSION}`;
 
 // Update this list whenever app files are added, moved or removed
@@ -97,8 +97,12 @@ self.addEventListener("fetch", (event) => {
     (async () => {
       // Only this version's cache: a newer worker's cache (installed, not yet
       // active) must not leak files into the page this worker controls.
-      const cache = await caches.open(CACHE);
-      const hit = await cache.match(request, { ignoreSearch: true });
+      // caches.match with cacheName never creates the cache (caches.open
+      // would recreate an old one a newer worker just deleted).
+      const hit = await caches.match(request, {
+        cacheName: CACHE,
+        ignoreSearch: true,
+      });
       if (hit) {
         const range = request.headers.get("Range");
         return range ? self.rangeResponse(hit, range) : hit;
