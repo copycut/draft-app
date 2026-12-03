@@ -1361,11 +1361,536 @@ tr.dropped td:first-child {
   animation: lcars-breathe 2s ease-in-out infinite;
 }
 
-.add-player-form input,
 .modal-box input[type="number"] {
   border: 3px solid var(--lcars-lilac);
   background: var(--lcars-well);
   color: var(--lcars-peach);
+}
+
+/* "ADD CREW": a pill closing the players panel heading (shown by the core
+   while the roster is open: data-visible="roster-open"). */
+.lcars-head-pill {
+  order: 2;
+  padding: 2px 16px;
+  border: 0;
+  border-radius: 0 18px 18px 0;
+  background: var(--lcars-orange);
+  color: var(--lcars-ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lcars-head-pill:active {
+  filter: brightness(1.3);
+}
+
+/* Crew registration (themes/lcars/registration.js, form drawn by
+   renderers.js): replaces the tournament console while
+   <html data-lcars-registration="open">. Left: NEW CREW MEMBER (label tab +
+   big field per line, five colour toggles, REGISTER / DONE). Right: the
+   manifest (count, fill-up bar, rows with the colour band). */
+.lcars-reg,
+.lcars-reg-last,
+.lcars-kb-count {
+  display: none;
+}
+
+html[data-lcars-registration="open"] #tournament-screen {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-lcars-registration="open"]
+  #tournament-screen
+  > :not([data-lcars-registration]) {
+  display: none;
+}
+
+html[data-lcars-registration="open"] .lcars-reg {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 28vw, 330px);
+  gap: 24px;
+  --lcars-tab-w: clamp(120px, 14vw, 170px);
+  --lcars-field-h: clamp(60px, 9.3vh, 76px);
+}
+
+.lcars-reg-new,
+.lcars-reg-manifest {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lcars-reg-new .lcars-head,
+.lcars-reg-manifest .lcars-head {
+  margin-bottom: clamp(8px, 1.7vh, 14px);
+}
+
+.lcars-reg-form {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: clamp(10px, 2.2vh, 18px);
+  margin: 0;
+}
+
+.lcars-field {
+  display: grid;
+  grid-template-columns: var(--lcars-tab-w) minmax(0, 1fr);
+  gap: var(--lcars-gap);
+  height: var(--lcars-field-h);
+  margin: 0;
+}
+
+.lcars-tab {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 8px 12px;
+  border-radius: 999px 0 0 999px;
+  background: var(--lcars-lilac);
+  color: var(--lcars-ink);
+  font-size: clamp(18px, 1.9vw, 22px);
+  line-height: 1;
+}
+
+.lcars-field-deck .lcars-tab {
+  background: var(--lcars-peach);
+}
+
+.lcars-field-colours .lcars-tab {
+  background: var(--lcars-violet);
+}
+
+.lcars-reg-form input {
+  min-width: 0;
+  height: 100%;
+  padding: 0 18px;
+  border: 0;
+  border-bottom: 4px solid var(--lcars-lilac);
+  border-radius: 0 999px 999px 0;
+  outline: none;
+  background: #120d18;
+  color: var(--lcars-orange);
+  font-size: clamp(28px, 3.2vw, 38px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.lcars-reg-form input:focus {
+  border-bottom-color: var(--lcars-orange);
+  box-shadow: inset 0 -30px 40px -30px rgba(255, 156, 0, 0.25);
+}
+
+.lcars-field-colours {
+  height: clamp(72px, 11vh, 92px);
+}
+
+.lcars-toggles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--lcars-gap);
+  min-width: 0;
+}
+
+/* A colour toggle: dim when off; mana hue and an orange strip when on. */
+.color-toggle-btn.lcars-toggle {
+  position: relative;
+  width: auto;
+  height: 100%;
+  min-width: 0;
+  padding: 0 0 8px;
+  border-radius: 0;
+  background: #15111c;
+  color: #6b5a7a;
+  opacity: 1;
+  box-shadow: none;
+  flex-direction: column;
+  gap: 6px;
+  font-size: clamp(13px, 1.4vw, 16px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lcars-toggle:last-child {
+  border-radius: 0 999px 999px 0;
+}
+
+.lcars-toggle::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  background: #2b2233;
+}
+
+.color-toggle-btn.lcars-toggle img {
+  width: clamp(30px, 3.4vw, 40px);
+  height: clamp(30px, 3.4vw, 40px);
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.lcars-toggle.active {
+  color: var(--lcars-ink);
+}
+
+.color-toggle-btn.lcars-toggle.active img {
+  opacity: 1;
+  filter: none;
+}
+
+.lcars-toggle.active::after {
+  background: var(--lcars-orange);
+}
+
+.lcars-toggle.active[data-color="W"] {
+  background: var(--lcars-mana-w);
+}
+.lcars-toggle.active[data-color="U"] {
+  background: var(--lcars-mana-u);
+}
+.lcars-toggle.active[data-color="B"] {
+  background: var(--lcars-mana-b);
+}
+.lcars-toggle.active[data-color="R"] {
+  background: var(--lcars-mana-r);
+}
+.lcars-toggle.active[data-color="G"] {
+  background: var(--lcars-mana-g);
+}
+
+.lcars-reg-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.lcars-reg-actions button {
+  height: clamp(56px, 8.3vh, 68px);
+  padding: 0 clamp(28px, 3.4vw, 40px);
+  border: 0;
+  background: var(--lcars-orange);
+  color: var(--lcars-ink);
+  font-size: clamp(24px, 2.6vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lcars-reg-actions button:active {
+  filter: brightness(1.3);
+}
+
+.lcars-reg-submit {
+  border-radius: 999px 0 0 999px;
+}
+
+.lcars-reg-actions .lcars-reg-done {
+  border-radius: 0 999px 999px 0;
+  background: var(--lcars-violet);
+}
+
+/* Manifest. */
+.lcars-reg-count {
+  margin: 0;
+  font-size: clamp(48px, 6vw, 64px);
+  line-height: 1;
+  color: var(--lcars-orange);
+}
+
+.lcars-reg-count small {
+  font-size: clamp(20px, 2.2vw, 26px);
+  color: var(--lcars-lilac);
+}
+
+.lcars-reg-slots {
+  display: grid;
+  grid-template-columns: repeat(var(--slots, 8), minmax(0, 1fr));
+  gap: 4px;
+  margin: 8px 0 clamp(10px, 2vh, 16px);
+}
+
+.lcars-reg-slots i {
+  height: 16px;
+  background: #2b2233;
+}
+
+.lcars-reg-slots i.on {
+  background: var(--lcars-orange);
+}
+
+.lcars-crew {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lcars-crew-row {
+  flex: none;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 56px;
+  gap: 4px;
+  height: 38px;
+}
+
+.lcars-crew-n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 19px 0 0 19px;
+  background: var(--lcars-peach);
+  color: var(--lcars-ink);
+  font-size: 18px;
+}
+
+.lcars-crew-who {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 10px;
+  background: #14101c;
+  font-size: 17px;
+  line-height: 1.05;
+}
+
+.lcars-crew-deck {
+  font-size: 13px;
+  color: var(--lcars-lilac);
+}
+
+.lcars-crew .lcars-band {
+  height: auto;
+  display: flex;
+  border-radius: 0 19px 19px 0;
+}
+
+.lcars-crew .lcars-band i {
+  flex: 1;
+  width: auto;
+}
+
+/* The newest row flashes in: an orange layer over the name fading out. */
+.lcars-new .lcars-crew-who::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--lcars-orange);
+  opacity: 0;
+  pointer-events: none;
+  animation: lcars-flash 1.2s ease-out;
+}
+
+/* Keyboard mode (themes/lcars/keyboard.js sets <html data-keyboard> and
+   --lcars-visible-height while the on-screen keyboard is up): the frame
+   shrinks to the part left above the keyboard, slim (one elbow, title and
+   crew counter in one bar, no side panels or footer); Name and Deck side
+   by side; colours, REGISTER and DONE in one row; the "last registered"
+   line instead of the manifest. */
+html[data-keyboard][data-lcars-registration="open"] .lcars-frame {
+  height: var(--lcars-visible-height, 100%);
+  transform: translateY(var(--lcars-visible-top, 0px));
+  padding: 12px 14px;
+  grid-template-columns: 110px minmax(0, 1fr);
+  grid-template-rows: 44px minmax(0, 1fr);
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-elbow-top {
+  grid-area: 1 / 1 / 3 / 2;
+  border-radius: 40px 0 0 40px;
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-elbow-top::after {
+  top: 44px;
+  bottom: 0;
+  width: 24px;
+  height: auto;
+  border-radius: 22px 0 0 0;
+}
+
+html[data-keyboard][data-lcars-registration="open"] :is(
+    .lcars-side,
+    .lcars-elbow-bottom,
+    .lcars-footer,
+    .lcars-readout,
+    .lcars-redalert,
+    .lcars-bar-5
+  ) {
+  display: none;
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-header {
+  display: flex;
+  align-items: center;
+  gap: var(--lcars-gap);
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-heading {
+  display: contents;
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-title {
+  margin-left: 6px;
+  font-size: 30px;
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-bars {
+  order: 1;
+  flex: 1;
+  align-items: center;
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-bars .lcars-bar {
+  height: 18px;
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-kb-count {
+  order: 2;
+  display: block;
+  padding: 2px 14px;
+  border-radius: 0 16px 16px 0;
+  background: var(--lcars-orange);
+  color: var(--lcars-ink);
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-console {
+  grid-area: 2 / 2;
+  padding: 6px 0 0 10px;
+  overflow: hidden;
+}
+
+html[data-keyboard][data-lcars-registration="open"] .lcars-reg {
+  grid-template-columns: minmax(0, 1fr);
+  --lcars-tab-w: 96px;
+  --lcars-field-h: 62px;
+}
+
+html[data-keyboard] :is(.lcars-reg-manifest, .lcars-reg-new > .lcars-head) {
+  display: none;
+}
+
+html[data-keyboard] .lcars-reg-new {
+  gap: 10px;
+}
+
+html[data-keyboard] .lcars-reg-form {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-keyboard] :is(.lcars-field-name, .lcars-field-deck) {
+  flex: 1 1 calc(50% - 4px);
+  min-width: 0;
+}
+
+html[data-keyboard] .lcars-reg-form input {
+  padding: 0 14px;
+  font-size: 30px;
+}
+
+html[data-keyboard] .lcars-tab {
+  padding: 6px 10px;
+  font-size: 20px;
+}
+
+html[data-keyboard] .lcars-field-colours {
+  flex: 1 1 0;
+  min-width: 0;
+  display: block;
+  height: 74px;
+}
+
+html[data-keyboard] .lcars-field-colours .lcars-tab {
+  display: none;
+}
+
+html[data-keyboard] .lcars-toggles {
+  height: 100%;
+  gap: 5px;
+}
+
+html[data-keyboard] .lcars-toggle:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+html[data-keyboard] .lcars-toggle:last-child {
+  border-radius: 0;
+}
+
+html[data-keyboard] .color-toggle-btn.lcars-toggle {
+  padding-bottom: 6px;
+  gap: 4px;
+  font-size: 14px;
+}
+
+html[data-keyboard] .color-toggle-btn.lcars-toggle img {
+  width: 32px;
+  height: 32px;
+}
+
+html[data-keyboard] .lcars-toggle::after {
+  height: 6px;
+}
+
+html[data-keyboard] .lcars-reg-actions {
+  flex: none;
+  gap: 5px;
+}
+
+html[data-keyboard] .lcars-reg-actions button {
+  height: 74px;
+  padding: 0 30px;
+  font-size: 26px;
+}
+
+html[data-keyboard] .lcars-reg-submit {
+  border-radius: 0;
+}
+
+html[data-keyboard] .lcars-reg-last {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--lcars-lilac);
+}
+
+.lcars-reg-last b {
+  color: var(--lcars-orange);
+}
+
+.lcars-reg-last .lcars-band {
+  width: 40px;
+  height: 14px;
+  border-radius: 0;
+}
+
+.lcars-reg-last .lcars-band i {
+  flex: 1;
+  width: auto;
 }
 
 /* ---- 4. Core overlays ---- */
@@ -1475,6 +2000,15 @@ tr.dropped td:first-child {
 
 @keyframes lcars-breathe {
   50% {
+    opacity: 0;
+  }
+}
+
+@keyframes lcars-flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
     opacity: 0;
   }
 }

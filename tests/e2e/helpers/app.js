@@ -92,6 +92,17 @@ export const S = {
   playersTable: '[data-slot="players-table"]',
   lcarsWinner: '[data-slot="podium"] [data-lcars-winner]',
   lcarsFooter: ".lcars-footer",
+  // Theme-neutral registration controls (none on the default page; the
+  // add-player helpers use them when visible).
+  openRegistration: "[data-lcars-open-registration]",
+  closeRegistration: "[data-lcars-close-registration]",
+  // LCARS crew registration view and keyboard mode.
+  lcarsRegistration: "body [data-lcars-registration]", // <html> has it too
+  lcarsRegistrationOpen: 'html[data-lcars-registration="open"]',
+  lcarsManifestCount: "[data-lcars-manifest-count]",
+  lcarsManifestRow: "[data-lcars-manifest] [data-lcars-player]",
+  lcarsLastRegistered: "[data-lcars-last]",
+  lcarsKeyboard: "html[data-keyboard]",
 };
 
 // Column index of "Points" in a players-table row.
@@ -179,22 +190,50 @@ export async function skipDraft(page) {
   await confirm(page);
 }
 
+// Pages whose add-player form sits in a separate registration view (LCARS):
+// open it before typing, close it afterwards so the tournament screen shows.
+// On a page without these controls nothing happens.
+async function openRegistration(page) {
+  const open = page.locator(S.openRegistration);
+  if (await open.isVisible()) await open.click();
+}
+
+async function closeRegistration(page) {
+  const close = page.locator(S.closeRegistration);
+  if (await close.isVisible()) await close.click();
+}
+
 export async function addPlayers(page, n) {
+  await openRegistration(page);
   for (let i = 1; i <= n; i++) {
     await page.locator(S.playerNameInput).fill(`Player ${i}`);
     await page.locator(S.playerDeckInput).fill(`Deck ${i}`);
     await page.locator(S.addPlayerSubmit).click();
   }
+  await closeRegistration(page);
 }
 
 // One player, with deck colours picked on the form's toggles ("W", "U", ...).
 export async function addPlayer(page, name, deck, colors = []) {
+  await openRegistration(page);
   await page.locator(S.playerNameInput).fill(name);
   await page.locator(S.playerDeckInput).fill(deck);
   for (const color of colors) {
     await page.locator(`${S.deckColorBtn}[data-color="${color}"]`).click();
   }
   await page.locator(S.addPlayerSubmit).click();
+  await closeRegistration(page);
+}
+
+// Pretends the on-screen keyboard left `height` px of the window visible
+// (visualViewport height), or restores the real value (height = null).
+export async function stubVisualViewport(page, height) {
+  await page.evaluate((h) => {
+    const vv = window.visualViewport;
+    if (h == null) delete vv.height;
+    else Object.defineProperty(vv, "height", { value: h, configurable: true });
+    vv.dispatchEvent(new Event("resize"));
+  }, height);
 }
 
 export async function generateRound(page) {

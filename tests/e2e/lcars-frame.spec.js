@@ -23,6 +23,9 @@ test("frame shows the screen title", async ({ page }) => {
   await expect(page.locator(S.lcarsCurrentPanel)).toHaveText("03-DRAFT");
 
   await skipDraft(page);
+  // An empty roster opens the crew registration view first (Task 5).
+  await expect(page.locator(S.lcarsTitle)).toHaveText("CREW REGISTRATION");
+  await page.locator(S.closeRegistration).click();
   await expect(page.locator(S.lcarsTitle)).toHaveText("TOURNAMENT OPS");
   await expect(page.locator(S.lcarsCurrentPanel)).toHaveText("02-ROUNDS");
 });

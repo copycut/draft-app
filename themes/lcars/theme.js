@@ -1,11 +1,15 @@
 // LCARS theme: the console frame (frame.js), the draft console (draft.js),
 // the tournament console (tournament.js) and its slot renderers
-// (renderers.js), a different hail each time a timer runs out, and a
-// "selected" chirp the first time audio unlocks after the theme was picked.
+// (renderers.js), the crew registration view (registration.js) with its
+// keyboard mode (keyboard.js), a different hail each time a timer runs
+// out, and a "selected" chirp the first time audio unlocks after the theme
+// was picked.
 import { THEME_SWITCHED_KEY } from "../index.js";
 import { initFrame } from "./frame.js";
 import { initDraftConsole } from "./draft.js";
 import { initTournamentConsole } from "./tournament.js";
+import { initRegistration } from "./registration.js";
+import { initKeyboardMode } from "./keyboard.js";
 import { renderers } from "./renderers.js";
 
 const sound = (file) => new URL(`./sounds/${file}`, import.meta.url).href;
@@ -41,6 +45,9 @@ export default {
     initFrame({ events, getState });
     initDraftConsole({ events, getState });
     initTournamentConsole({ events, getState });
+    // After the frame and tournament console: owns the header while open.
+    initRegistration({ events, getState });
+    initKeyboardMode();
 
     let nextHail = 0;
     events.on("timer:expired", () => {

@@ -1,5 +1,6 @@
 // LCARS slot renderers (theme.renderers): players table with the deck
-// colour band, match log as LCARS rows, and the podium as steps.
+// colour band, match log as LCARS rows, the podium as steps, and the
+// add-player form of the crew registration view.
 //
 // Each keeps the core hook contract of the slot it replaces:
 // - players-table: <table> with one tbody <tr> per player, td order
@@ -11,6 +12,10 @@
 //   edit-result / cancel-edit-result, .match-bye; locked text keeps the
 //   core words "won", "Draw" and "dropped".
 // - podium: top 3 once any result exists.
+// - add-player-form: form[data-form="add-player"], inputs player-name /
+//   deck-name, toggles data-action="toggle-deck-color" + data-color
+//   (.active, aria-pressed), button[type=submit] (REGISTER). Also holds
+//   DONE ([data-lcars-close-registration], registration.js).
 //
 // Theme hooks: data-lcars-player="<id>" on every table row, match-log
 // player cell (bye included) and podium step (Task 6 easter eggs mark
@@ -25,6 +30,11 @@ import {
   playerById,
 } from "../../core/tournament.js";
 import { escapeHtml } from "../../core/html.js";
+import {
+  DECK_COLORS,
+  DECK_COLOR_NAME,
+  DECK_COLOR_ICON,
+} from "../../core/render/deck-colors.js";
 import { bandColors } from "./logic.js";
 
 const text = (value) => `<span class="lcars-text">${escapeHtml(value)}</span>`;
@@ -168,8 +178,31 @@ function podium(state, ctx) {
     .join("");
 }
 
+// ---- add-player-form ----
+
+// Label tab + big field per line; Return on Name goes to Deck and Return on
+// Deck registers (registration.js), hence the enterkeyhint values.
+function addPlayerForm(state, ctx) {
+  const toggles = DECK_COLORS.map((color) => {
+    const on = ctx.pendingDeckColors.includes(color);
+    return `<button type="button" class="color-toggle-btn lcars-toggle${on ? " active" : ""}" data-action="toggle-deck-color" data-color="${color}" aria-label="${DECK_COLOR_NAME[color]}" aria-pressed="${on}"><img src="${DECK_COLOR_ICON[color]}" width="40" height="40" alt="" /><span>${DECK_COLOR_NAME[color]}</span></button>`;
+  }).join("");
+  const field = (key, name, label, ariaLabel, hint) =>
+    `<label class="lcars-field lcars-field-${key}"><span class="lcars-tab">${label}</span><input type="text" name="${name}" aria-label="${ariaLabel}" enterkeyhint="${hint}" autocomplete="off" autocorrect="off" spellcheck="false" required /></label>`;
+  return `<form class="add-player-form lcars-reg-form" data-form="add-player">
+      ${field("name", "player-name", "Name", "Player name", "next")}
+      ${field("deck", "deck-name", "Deck", "Deck name", "done")}
+      <div class="lcars-field lcars-field-colours"><span class="lcars-tab">Colours</span><div class="color-toggle-group lcars-toggles">${toggles}</div></div>
+      <div class="lcars-reg-actions">
+        <button type="submit" class="lcars-reg-submit">Register</button>
+        <button type="button" class="lcars-reg-done" data-lcars-close-registration>Done</button>
+      </div>
+    </form>`;
+}
+
 export const renderers = {
   "players-table": playersTable,
   "match-log": matchLog,
   podium,
+  "add-player-form": addPlayerForm,
 };

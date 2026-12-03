@@ -29,6 +29,8 @@
         <div class="lcars-heading">
           <span class="lcars-readout" data-lcars-readout></span>
           <h1 class="lcars-title" data-lcars-title>MTG Draft Night</h1>
+          <!-- Crew counter, shown in keyboard mode only (registration.js). -->
+          <span class="lcars-kb-count" data-lcars-kb-count aria-hidden="true"></span>
         </div>
         <div class="lcars-bars" aria-hidden="true">
           <span class="lcars-bar lcars-bar-1"></span>
@@ -222,9 +224,19 @@
             </section>
 
             <section class="players-section">
-              <h2 class="lcars-head lcars-head-peach"><span>Players</span></h2>
-
-              <div data-slot="add-player-form" data-visible="roster-open"></div>
+              <h2 class="lcars-head lcars-head-peach">
+                <span>Players</span>
+                <!-- Opens the crew registration view (only while the
+                     roster is open: core data-visible). -->
+                <button
+                  class="lcars-head-pill"
+                  type="button"
+                  data-lcars-open-registration
+                  data-visible="roster-open"
+                >
+                  Add crew
+                </button>
+              </h2>
 
               <div class="table-wrap" data-slot="players-table"></div>
             </section>
@@ -233,6 +245,28 @@
           <section class="match-log-section" data-visible="has-match-log">
             <h2 class="lcars-head lcars-head-violet"><span>Match log</span></h2>
             <ol class="match-log" data-slot="match-log"></ol>
+          </section>
+
+          <!--
+            Crew registration (themes/lcars/registration.js): replaces the
+            console above while <html data-lcars-registration="open">.
+            Left: the core add-player form (renderers.js draws it: NAME /
+            DECK / COLOURS, REGISTER, DONE) and the "last registered" line
+            (keyboard mode only). Right: the manifest. Under
+            <html data-keyboard> theme.css switches to the compact layout.
+          -->
+          <section class="lcars-reg" data-lcars-registration>
+            <div class="lcars-reg-new">
+              <h2 class="lcars-head"><span>New crew member</span></h2>
+              <div data-slot="add-player-form" data-visible="roster-open"></div>
+              <p class="lcars-reg-last" data-lcars-last></p>
+            </div>
+            <div class="lcars-reg-manifest" data-lcars-manifest>
+              <h2 class="lcars-head lcars-head-violet"><span>Manifest</span></h2>
+              <p class="lcars-reg-count" data-lcars-manifest-count></p>
+              <div class="lcars-reg-slots" data-lcars-manifest-slots aria-hidden="true"></div>
+              <ol class="lcars-crew" data-lcars-manifest-list></ol>
+            </div>
           </section>
         </div>
       </main>
