@@ -18,8 +18,9 @@
 //   DONE ([data-lcars-close-registration], registration.js).
 //
 // Theme hooks: data-lcars-player="<id>" on every table row, match-log
-// player cell (bye included) and podium step (Task 6 easter eggs mark
-// them); li.pending for matches without a result; [data-lcars-winner] on
+// player cell (bye included) and podium step, with data-lcars-egg for the
+// easter eggs (markup.js; the table and podium also get the egg tag after
+// the name, the match-log buttons don't: their text is the name); li.pending for matches without a result; [data-lcars-winner] on
 // the 1st step once the tournament ended. Long text sits in .lcars-text
 // (one line, ellipsis).
 import {
@@ -35,11 +36,7 @@ import {
   DECK_COLOR_NAME,
   DECK_COLOR_ICON,
 } from "../../core/render/deck-colors.js";
-import { bandColors } from "./logic.js";
-
-const text = (value) => `<span class="lcars-text">${escapeHtml(value)}</span>`;
-const playerAttr = (player) =>
-  player ? ` data-lcars-player="${escapeHtml(player.id)}"` : "";
+import { text, band, playerAttrs, eggTag } from "./markup.js";
 
 const byStanding = (state) =>
   [...state.players].sort(compareByStanding(state));
@@ -73,13 +70,10 @@ function playerRowHtml(state, player, index) {
   const dropped = player.dropped
     ? ` <span class="dropped-tag">Dropped</span>`
     : "";
-  const band = bandColors(player.colors || [])
-    .map((c) => `<i class="${c}"></i>`)
-    .join("");
-  return `<tr${player.dropped ? ' class="dropped"' : ""}${playerAttr(player)}>
+  return `<tr${player.dropped ? ' class="dropped"' : ""}${playerAttrs(player)}>
       <td>#${index + 1}</td>
-      <td><div class="lcars-cell">${text(player.name)}${dropped}</div></td>
-      <td><div class="lcars-cell">${text(player.deck)}<span class="lcars-band">${band}</span></div></td>
+      <td><div class="lcars-cell">${text(player.name)}${eggTag(player)}${dropped}</div></td>
+      <td><div class="lcars-cell">${text(player.deck)}${band(player)}</div></td>
       <td>${stats.wins}</td>
       <td>${stats.draws}</td>
       <td>${stats.losses}</td>
@@ -127,7 +121,7 @@ function matchLog(state, ctx) {
 }
 
 function byeHtml(player) {
-  return `<span class="match-result match-bye lcars-p win"${playerAttr(player)}>${text(player ? player.name : "?")}</span><span class="vs">Bye</span><span class="lcars-p lcars-p-empty"></span>`;
+  return `<span class="match-result match-bye lcars-p win"${playerAttrs(player)}>${text(player ? player.name : "?")}</span><span class="vs">Bye</span><span class="lcars-p lcars-p-empty"></span>`;
 }
 
 function openHtml(entry, p1, p2, editing) {
@@ -141,7 +135,7 @@ function openHtml(entry, p1, p2, editing) {
 function winButtonHtml(entry, player) {
   if (!player) return `<span class="lcars-p">?</span>`;
   const active = entry.result === player.id ? " active" : "";
-  return `<button type="button" class="btn match-btn win-btn lcars-p${active}" data-action="set-result" data-match="${escapeHtml(entry.id)}" data-result="${escapeHtml(player.id)}"${playerAttr(player)}>${text(player.name)}</button>`;
+  return `<button type="button" class="btn match-btn win-btn lcars-p${active}" data-action="set-result" data-match="${escapeHtml(entry.id)}" data-result="${escapeHtml(player.id)}"${playerAttrs(player)}>${text(player.name)}</button>`;
 }
 
 // A past (or forfeited) result: one button opening the correction editor.
@@ -153,7 +147,7 @@ function lockedHtml(state, entry, p1, p2) {
     else if (entry.result === player.id) tag = "won";
     const win = entry.result === player.id ? " win" : "";
     const tagHtml = tag ? `<span class="lcars-tag">${tag}</span>` : "";
-    return `<span class="lcars-p${win}"${playerAttr(player)}>${text(player.name)}${tagHtml}</span>`;
+    return `<span class="lcars-p${win}"${playerAttrs(player)}>${text(player.name)}${tagHtml}</span>`;
   };
   const between = entry.result === "draw" ? "Draw" : "VS";
   return `<button type="button" class="match-result match-edit-btn" data-action="edit-result" data-match="${escapeHtml(entry.id)}" aria-label="Correct this result">${cell(p1)}<span class="vs">${between}</span>${cell(p2)}<span class="match-edit-icon" aria-hidden="true">✎</span></button>`;
@@ -169,8 +163,8 @@ function podium(state, ctx) {
     .map((player, index) => {
       const rank = index + 1;
       const winner = rank === 1 && state.ended ? " data-lcars-winner" : "";
-      return `<div class="lcars-step rank-${rank}${animate}"${playerAttr(player)}${winner}>
-      <div class="lcars-step-name">${text(player.name)}</div>
+      return `<div class="lcars-step rank-${rank}${animate}"${playerAttrs(player)}${winner}>
+      <div class="lcars-step-name">${text(player.name)}${eggTag(player)}</div>
       <div class="lcars-step-pts">${statsFor(state, player.id).points} pts</div>
       <div class="lcars-step-block">${rank}</div>
     </div>`;

@@ -35,6 +35,18 @@
   font-display: swap;
 }
 
+/* Klingon easter egg glyphs: a subset of the pIqaD qolqoS font (SIL OFL,
+   fonts/LCARS-Glyphs-OFL.txt), the 26 letters at U+F8D0-F8E9 (toGlyphs in
+   logic.js). Only used by the glitch overlay. */
+@font-face {
+  font-family: "LCARS Glyphs";
+  src: url("fonts/LCARS-Glyphs.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+F8D0-F8E9;
+}
+
 :root {
   --lcars-bg: #000000;
   --lcars-orange: #ff9c00;
@@ -54,6 +66,20 @@
   --lcars-mana-r: #f0614a;
   --lcars-mana-g: #3fbf73;
   --lcars-mana-none: #3a3340;
+
+  /* Easter eggs: assimilated (Borg) and Klingon players. */
+  --lcars-borg: #39ff6a;
+  --lcars-borg-dark: #06210f;
+  --lcars-borg-glow: 0 0 6px rgba(57, 255, 106, 0.7);
+  --lcars-borg-lines: repeating-linear-gradient(
+    0deg,
+    rgba(57, 255, 106, 0.14) 0 1px,
+    transparent 1px 3px
+  );
+  --lcars-kl: #d4282a;
+  --lcars-kl-gold: #c8963e;
+  --lcars-kl-dark: #250707;
+  --lcars-kl-glow: 0 0 8px rgba(212, 40, 42, 0.6);
 
   --frame: var(--lcars-orange);
   --frame2: var(--lcars-lilac);
@@ -1893,6 +1919,189 @@ html[data-keyboard] .lcars-reg-last {
   width: auto;
 }
 
+/* Easter eggs (themes/lcars/easter-eggs.js, markup.js): a player whose
+   name or deck names the Borg or the Klingons carries
+   [data-lcars-egg="borg|klingon"] on their table row, match-log cell,
+   podium step and manifest row, and an .lcars-egg-tag after the name.
+   A glitch draws a decorative copy (data-glyph) over the .lcars-text in
+   the same box while the real text turns transparent: the DOM text stays
+   the real name and nothing moves. The Borg text also tears sideways
+   (transform + clip-path keyframes). Match-log cells that won keep their
+   orange. */
+.lcars-text {
+  position: relative;
+}
+
+.lcars-text.glyphs {
+  color: transparent !important;
+  text-shadow: none !important;
+}
+
+/* Empty alt text keeps the decorative copy out of the accessibility tree
+   (browsers without the "/ alt" syntax keep the first declaration). */
+.lcars-text.glyphs::after {
+  content: attr(data-glyph);
+  content: attr(data-glyph) / "";
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+[data-lcars-egg="borg"] .lcars-text.glyphs::after {
+  color: var(--lcars-borg);
+  text-shadow: var(--lcars-borg-glow);
+}
+
+[data-lcars-egg="klingon"] .lcars-text.glyphs::after {
+  font-family: "LCARS Glyphs", var(--font-body);
+  color: var(--lcars-kl);
+  text-shadow: 2px 0 var(--lcars-kl-gold);
+  transform: skewX(-12deg);
+}
+
+[data-lcars-egg="borg"] .lcars-text {
+  animation: lcars-borg-tear 4.5s steps(1) infinite;
+}
+
+/* Small, so the name keeps most of a narrow cell. */
+.lcars-egg-tag {
+  flex: none;
+  padding: 1px 4px;
+  font-size: 10px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-shadow: none;
+}
+
+[data-lcars-egg="borg"] .lcars-egg-tag {
+  background: var(--lcars-borg);
+  color: var(--lcars-borg-dark);
+  animation: lcars-blink 1.3s steps(1) infinite;
+}
+
+[data-lcars-egg="klingon"] .lcars-egg-tag {
+  background: var(--lcars-kl-gold);
+  color: var(--lcars-ink);
+}
+
+/* Players table: the whole row. */
+.lcars-table tr[data-lcars-egg="borg"] td {
+  background: var(--lcars-borg-lines), var(--lcars-borg-dark);
+  color: var(--lcars-borg);
+  text-shadow: var(--lcars-borg-glow);
+}
+
+.lcars-table tr[data-lcars-egg="borg"] td:first-child {
+  background: var(--lcars-borg);
+  color: var(--lcars-borg-dark);
+  text-shadow: none;
+}
+
+.lcars-table tr[data-lcars-egg="borg"] td:nth-child(3) .lcars-text {
+  animation-delay: -1.7s;
+}
+
+.lcars-table tr[data-lcars-egg="klingon"] td {
+  background: var(--lcars-kl-dark);
+  color: var(--lcars-kl-gold);
+}
+
+.lcars-table tr[data-lcars-egg="klingon"] td:first-child {
+  background: var(--lcars-kl);
+  color: var(--lcars-ink);
+}
+
+.lcars-table tr[data-lcars-egg="klingon"] td:nth-child(2) .lcars-text,
+.lcars-table tr[data-lcars-egg="klingon"] .lcars-pts {
+  color: var(--lcars-kl);
+  text-shadow: var(--lcars-kl-glow);
+}
+
+/* Match log: the player's cell (winners keep their orange). */
+.match-log .lcars-p[data-lcars-egg] {
+  overflow: hidden;
+}
+
+.match-log .lcars-p[data-lcars-egg="borg"]:not(.win, .active) {
+  background: var(--lcars-borg-lines), var(--lcars-borg-dark);
+  color: var(--lcars-borg);
+  text-shadow: var(--lcars-borg-glow);
+}
+
+.match-log .lcars-p[data-lcars-egg="borg"] .lcars-text {
+  animation-delay: -3s;
+}
+
+.match-log .lcars-p[data-lcars-egg="klingon"]:not(.win, .active) {
+  background: var(--lcars-kl-dark);
+  color: var(--lcars-kl);
+  text-shadow: var(--lcars-kl-glow);
+}
+
+/* Podium: the name and the block. */
+.lcars-step[data-lcars-egg] .lcars-step-name {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lcars-step[data-lcars-egg="borg"] .lcars-step-name {
+  color: var(--lcars-borg);
+  text-shadow: var(--lcars-borg-glow);
+}
+
+.lcars-step[data-lcars-egg="borg"] .lcars-step-block {
+  background: var(--lcars-borg-lines), var(--lcars-borg);
+}
+
+.lcars-step[data-lcars-egg="klingon"] .lcars-step-name {
+  color: var(--lcars-kl);
+  text-shadow: var(--lcars-kl-glow);
+}
+
+.lcars-step[data-lcars-egg="klingon"] .lcars-step-block {
+  background: linear-gradient(180deg, var(--lcars-kl), var(--lcars-kl-dark));
+}
+
+/* Registration manifest: the row. */
+.lcars-crew-who .lcars-cell {
+  overflow: hidden;
+}
+
+.lcars-crew-row[data-lcars-egg="borg"] .lcars-crew-n {
+  background: var(--lcars-borg);
+}
+
+.lcars-crew-row[data-lcars-egg="borg"] .lcars-crew-who {
+  background: var(--lcars-borg-lines), var(--lcars-borg-dark);
+  color: var(--lcars-borg);
+  text-shadow: var(--lcars-borg-glow);
+}
+
+.lcars-crew-row[data-lcars-egg="borg"] .lcars-crew-deck {
+  color: var(--lcars-borg);
+  animation-delay: -1.7s;
+}
+
+.lcars-crew-row[data-lcars-egg="klingon"] .lcars-crew-n {
+  background: var(--lcars-kl);
+}
+
+.lcars-crew-row[data-lcars-egg="klingon"] .lcars-crew-who {
+  background: linear-gradient(90deg, var(--lcars-kl-dark), #120404);
+  color: var(--lcars-kl);
+  text-shadow: var(--lcars-kl-glow);
+}
+
+.lcars-crew-row[data-lcars-egg="klingon"] .lcars-crew-deck {
+  color: var(--lcars-kl-gold);
+}
+
 /* ---- 4. Core overlays ---- */
 
 .modal {
@@ -2019,6 +2228,32 @@ html[data-keyboard] .lcars-reg-last {
   }
 }
 
+/* Borg tear: a fraction of a second every 4.5 s (about 6% of the time). */
+@keyframes lcars-borg-tear {
+  0%,
+  86%,
+  100% {
+    transform: none;
+    clip-path: none;
+  }
+  87% {
+    transform: translateX(6px);
+    clip-path: inset(0 0 55% 0);
+  }
+  89% {
+    transform: translateX(-8px);
+    clip-path: inset(40% 0 0 0);
+  }
+  91% {
+    transform: translateX(3px) skewX(-8deg);
+    clip-path: none;
+  }
+  93% {
+    transform: none;
+    clip-path: inset(20% 0 30% 0);
+  }
+}
+
 @keyframes lcars-pulse {
   from {
     transform: scale(1);
@@ -2033,6 +2268,13 @@ html[data-keyboard] .lcars-reg-last {
   .lcars-frame *,
   .lcars-frame *::before,
   .lcars-frame *::after {
+    animation: none !important;
+  }
+
+  /* Easter eggs: static colours and tags only (easter-eggs.js runs no
+     glitch timers either). */
+  [data-lcars-egg] .lcars-text,
+  [data-lcars-egg] .lcars-egg-tag {
     animation: none !important;
   }
 

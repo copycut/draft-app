@@ -1,7 +1,11 @@
 // Pure helpers for the LCARS console (no DOM, no globals).
 
 const WUBRG = ["W", "U", "B", "R", "G"];
-const GLYPHS = [..."ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ"];
+// The 26 pIqaD letters (ConScript Unicode Registry, U+F8D0-F8E9), drawn by
+// the bundled "LCARS Glyphs" font (theme.css).
+const GLYPHS = Array.from({ length: 26 }, (_, i) =>
+  String.fromCodePoint(0xf8d0 + i),
+);
 
 // Easter egg from player name + deck; "borg" wins over "klingon".
 export function easterEgg({ name = "", deck = "" }) {
@@ -34,7 +38,8 @@ export function stardate(date) {
   return "STARDATE " + ((y - 2000) * 1000 + (day / days) * 1000).toFixed(1);
 }
 
-// Alien script: same length, spaces kept, each character maps to a fixed glyph.
+// Klingon script: same length, spaces kept, each character maps to a fixed
+// glyph.
 export function toGlyphs(text) {
   return [...text]
     .map((c) => (c === " " ? c : GLYPHS[c.codePointAt(0) % GLYPHS.length]))

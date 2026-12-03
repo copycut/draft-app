@@ -103,6 +103,14 @@ export const S = {
   lcarsManifestRow: "[data-lcars-manifest] [data-lcars-player]",
   lcarsLastRegistered: "[data-lcars-last]",
   lcarsKeyboard: "html[data-keyboard]",
+  // LCARS easter eggs: data-lcars-egg="borg|klingon" on a player's row /
+  // cell / podium step / manifest row; .lcars-tag after the name; a glitch
+  // draws [data-glyph] over a .lcars-text (the real text stays).
+  lcarsMatchCell: '[data-slot="match-log"] [data-lcars-player]',
+  lcarsPodiumStep: '[data-slot="podium"] [data-lcars-player]',
+  lcarsEggTag: ".lcars-tag", // relative to a marked row / cell
+  lcarsNameCell: "td:nth-child(2)", // relative to a player row
+  lcarsGlyph: "[data-glyph]",
 };
 
 // Column index of "Points" in a players-table row.

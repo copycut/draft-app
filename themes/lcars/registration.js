@@ -12,7 +12,7 @@
 //   title the frame had is put back on close.
 // - Manifest: "n / target CREW" (target = state.draftMode), a fill-up bar
 //   and one row per player (rank, name + deck, colour band), each with
-//   data-lcars-player="<id>". The newest row flashes in after player:added,
+//   data-lcars-player="<id>" (and data-lcars-egg + tag, markup.js). The newest row flashes in after player:added,
 //   and focus goes back to Name. The "last registered" line and the header
 //   counter are for keyboard mode (theme.css).
 // - Keyboard flow on the core's add-player form: Return on Name moves to
@@ -20,18 +20,11 @@
 //   toggle doesn't take the focus (so the iPad keyboard stays up).
 import { draftStarted } from "../../core/tournament.js";
 import { escapeHtml } from "../../core/html.js";
-import { bandColors } from "./logic.js";
+import { text, band, playerAttrs, eggTag } from "./markup.js";
 
 const TITLE = "CREW REGISTRATION";
 const FORM = '[data-form="add-player"]';
 const TOGGLE = `${FORM} [data-action="toggle-deck-color"]`;
-
-const text = (value, cls = "") =>
-  `<span class="lcars-text${cls}">${escapeHtml(value)}</span>`;
-const band = (player) =>
-  `<span class="lcars-band">${bandColors(player.colors || [])
-    .map((c) => `<i class="${c}"></i>`)
-    .join("")}</span>`;
 
 export function initRegistration({ events, getState }) {
   const root = document.documentElement;
@@ -81,9 +74,9 @@ export function initRegistration({ events, getState }) {
     if (list) {
       list.innerHTML = state.players
         .map(
-          (p, i) => `<li class="lcars-crew-row${p.id === newId ? " lcars-new" : ""}" data-lcars-player="${escapeHtml(p.id)}">
+          (p, i) => `<li class="lcars-crew-row${p.id === newId ? " lcars-new" : ""}"${playerAttrs(p)}>
           <span class="lcars-crew-n">${i + 1}</span>
-          <span class="lcars-crew-who">${text(p.name)}${text(p.deck, " lcars-crew-deck")}</span>
+          <span class="lcars-crew-who"><span class="lcars-cell">${text(p.name)}${eggTag(p)}</span>${text(p.deck, " lcars-crew-deck")}</span>
           ${band(p)}
         </li>`,
         )
