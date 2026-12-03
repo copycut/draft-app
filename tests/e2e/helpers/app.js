@@ -77,12 +77,21 @@ export const S = {
   lcarsPickDone: "[data-lcars-picks] > .done",
   lcarsPickNow: "[data-lcars-picks] > .now",
   lcarsTelemetry: "[data-lcars-telemetry]",
-  lcarsBanner: "[data-lcars-banner]",
+  lcarsDraftBanner: '[data-lcars-banner="draft"]',
   lcarsRedAlert: "[data-lcars-redalert]",
   lcarsConsole: "[data-lcars-console]",
   clearData: '[data-action="clear-data"]',
   lcarsDraftAlert: 'html[data-lcars-alert="draft"]',
   lcarsAnyAlert: "html[data-lcars-alert]",
+  // LCARS tournament console.
+  lcarsRoundBanner: '[data-lcars-banner="round"]',
+  lcarsRoundAlert: 'html[data-lcars-alert="round"]',
+  lcarsRoundGaugeLit: "[data-lcars-round-gauge] b:not(.off)",
+  lcarsBandCell: ".lcars-band > i", // relative to a player row
+  matchPending: '[data-slot="match-log"] .match-entry.pending',
+  playersTable: '[data-slot="players-table"]',
+  lcarsWinner: '[data-slot="podium"] [data-lcars-winner]',
+  lcarsFooter: ".lcars-footer",
 };
 
 // Column index of "Points" in a players-table row.
@@ -176,6 +185,16 @@ export async function addPlayers(page, n) {
     await page.locator(S.playerDeckInput).fill(`Deck ${i}`);
     await page.locator(S.addPlayerSubmit).click();
   }
+}
+
+// One player, with deck colours picked on the form's toggles ("W", "U", ...).
+export async function addPlayer(page, name, deck, colors = []) {
+  await page.locator(S.playerNameInput).fill(name);
+  await page.locator(S.playerDeckInput).fill(deck);
+  for (const color of colors) {
+    await page.locator(`${S.deckColorBtn}[data-color="${color}"]`).click();
+  }
+  await page.locator(S.addPlayerSubmit).click();
 }
 
 export async function generateRound(page) {

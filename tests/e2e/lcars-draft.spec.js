@@ -117,19 +117,19 @@ test("short pick alerts at 5 s", async ({ page }) => {
 
 test("time-out banner", async ({ page }) => {
   await startDraft(page, 8);
-  await expect(page.locator(S.lcarsBanner)).toBeHidden();
+  await expect(page.locator(S.lcarsDraftBanner)).toBeHidden();
   await page.locator(S.draftTimerBtn).click();
   await page.clock.runFor(61_000);
   await expect(page.locator(S.draftTimer)).toHaveText("0");
-  await expect(page.locator(S.lcarsBanner)).toBeVisible();
-  await expect(page.locator(S.lcarsBanner)).toHaveText(
+  await expect(page.locator(S.lcarsDraftBanner)).toBeVisible();
+  await expect(page.locator(S.lcarsDraftBanner)).toHaveText(
     "TIME EXPIRED — PASS YOUR PACK",
   );
   await expect(page.locator(S.lcarsAnyAlert)).toHaveCount(0);
   await expect(page.locator(S.lcarsGaugeLit)).toHaveCount(0);
 
   await advance(page);
-  await expect(page.locator(S.lcarsBanner)).toBeHidden();
+  await expect(page.locator(S.lcarsDraftBanner)).toBeHidden();
 });
 
 test("review time-out says review complete", async ({ page }) => {
@@ -137,7 +137,7 @@ test("review time-out says review complete", async ({ page }) => {
   await advance(page, 14);
   await page.locator(S.draftTimerBtn).click();
   await page.clock.runFor(31_000); // pack 1 review: 30 s
-  await expect(page.locator(S.lcarsBanner)).toHaveText("REVIEW COMPLETE");
+  await expect(page.locator(S.lcarsDraftBanner)).toHaveText("REVIEW COMPLETE");
 });
 
 test("state survives reload", async ({ page }) => {
@@ -154,10 +154,10 @@ test("state survives reload", async ({ page }) => {
   );
 
   await page.clock.runFor(9_000);
-  await expect(page.locator(S.lcarsBanner)).toBeVisible();
+  await expect(page.locator(S.lcarsDraftBanner)).toBeVisible();
   await page.reload();
   await page.locator(S.appReady).waitFor({ state: "attached" });
-  await expect(page.locator(S.lcarsBanner)).toHaveText(
+  await expect(page.locator(S.lcarsDraftBanner)).toHaveText(
     "TIME EXPIRED — PASS YOUR PACK",
   );
   await expect(page.locator(S.lcarsAnyAlert)).toHaveCount(0);
@@ -167,11 +167,11 @@ test("clearing data resets the console", async ({ page }) => {
   await startDraft(page, 8);
   await page.locator(S.draftTimerBtn).click();
   await page.clock.runFor(61_000);
-  await expect(page.locator(S.lcarsBanner)).toBeVisible();
+  await expect(page.locator(S.lcarsDraftBanner)).toBeVisible();
   await page.locator(S.clearData).click();
   await confirm(page);
   await expect(page.locator(S.playerCountScreen)).toBeVisible();
-  await expect(page.locator(S.lcarsBanner)).toBeHidden();
+  await expect(page.locator(S.lcarsDraftBanner)).toBeHidden();
 });
 
 for (const viewport of [

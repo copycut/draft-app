@@ -159,26 +159,38 @@
           </div>
         </section>
 
+        <!--
+          Tournament console (themes/lcars/tournament.js): command row
+          (next pairings, round timer with gauge / time-out banner,
+          start-pause, hint, end tournament); podium and players table on
+          the left, match log on the right (alone, full width, while the
+          match log is hidden). The slots are drawn by
+          themes/lcars/renderers.js.
+        -->
         <div id="tournament-screen" data-screen="tournament">
-          <section class="standings" data-visible="has-standings">
-            <h2 class="tournament-title">
-              <span>Top 3</span>
-              <span class="tournament-date" data-bind="tournament-date"></span>
-            </h2>
-            <div class="podium" data-slot="podium"></div>
-          </section>
-
-          <section class="pairing-controls" data-visible="not-ended">
+          <section class="pairing-controls lcars-cmd" data-visible="not-ended">
             <button
-              class="btn btn-accent"
+              class="btn btn-accent lcars-cmd-next"
               type="button"
               data-action="generate-round"
               disabled
             >
-              Next round pairings
+              Next pairings
             </button>
             <div class="round-timer">
               <span class="round-timer-seconds" data-bind="round-timer">50:00</span>
+              <div
+                class="lcars-gauge lcars-round-gauge"
+                data-lcars-round-gauge
+                aria-hidden="true"
+              ></div>
+              <!-- Round time-out banner: takes the drained gauge's place. -->
+              <p
+                class="lcars-banner"
+                data-lcars-banner="round"
+                role="status"
+                hidden
+              ></p>
               <button
                 class="btn round-timer-btn"
                 type="button"
@@ -191,7 +203,7 @@
               Add exactly 4 or 8 players to start.
             </p>
             <button
-              class="btn btn-outline btn-danger"
+              class="btn btn-outline btn-danger lcars-cmd-end"
               type="button"
               data-action="end-tournament"
               disabled
@@ -200,17 +212,27 @@
             </button>
           </section>
 
+          <div class="lcars-tour-left">
+            <section class="standings" data-visible="has-standings">
+              <h2 class="tournament-title lcars-head">
+                <span>Top 3</span>
+                <span class="tournament-date" data-bind="tournament-date"></span>
+              </h2>
+              <div class="podium lcars-podium" data-slot="podium"></div>
+            </section>
+
+            <section class="players-section">
+              <h2 class="lcars-head lcars-head-peach"><span>Players</span></h2>
+
+              <div data-slot="add-player-form" data-visible="roster-open"></div>
+
+              <div class="table-wrap" data-slot="players-table"></div>
+            </section>
+          </div>
+
           <section class="match-log-section" data-visible="has-match-log">
-            <h2>Match log</h2>
+            <h2 class="lcars-head lcars-head-violet"><span>Match log</span></h2>
             <ol class="match-log" data-slot="match-log"></ol>
-          </section>
-
-          <section class="players-section">
-            <h2>Players</h2>
-
-            <div data-slot="add-player-form" data-visible="roster-open"></div>
-
-            <div class="table-wrap" data-slot="players-table"></div>
           </section>
         </div>
       </main>

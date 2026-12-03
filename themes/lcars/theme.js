@@ -1,9 +1,12 @@
 // LCARS theme: the console frame (frame.js), the draft console (draft.js),
-// a different hail each time a timer runs out, and a "selected" chirp the
-// first time audio unlocks after the theme was picked.
+// the tournament console (tournament.js) and its slot renderers
+// (renderers.js), a different hail each time a timer runs out, and a
+// "selected" chirp the first time audio unlocks after the theme was picked.
 import { THEME_SWITCHED_KEY } from "../index.js";
 import { initFrame } from "./frame.js";
 import { initDraftConsole } from "./draft.js";
+import { initTournamentConsole } from "./tournament.js";
+import { renderers } from "./renderers.js";
 
 const sound = (file) => new URL(`./sounds/${file}`, import.meta.url).href;
 
@@ -32,10 +35,12 @@ function takeSwitchedFlag() {
 export default {
   name: "lcars",
   sounds: [SELECTED, ...HAILS],
+  renderers,
   init({ events, sounds, getState }) {
     // First, so the consoles' listeners for the same events run after it.
     initFrame({ events, getState });
     initDraftConsole({ events, getState });
+    initTournamentConsole({ events, getState });
 
     let nextHail = 0;
     events.on("timer:expired", () => {
