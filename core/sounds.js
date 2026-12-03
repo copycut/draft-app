@@ -30,13 +30,17 @@ export function createSoundPlayer(paths) {
   // the unlock itself is never audible, even if pause() lands late. Elements
   // already unlocked are left alone (a sound playing isn't cut off).
   function unlock() {
+    // A muted play may succeed without a real gesture (e.g. a touchend that
+    // ends a scroll) yet unlock nothing on iOS: only count it as unlocked
+    // when the page has a live user activation.
+    const activated = hasUserActivation();
     for (const path of paths) {
       if (unlocked.has(path) || unlocking.has(path)) continue;
       const audio = get(path);
       unlocking.add(path);
       audio.muted = true;
       const finish = (ok) => {
-        if (ok) markUnlocked(path);
+        if (ok && activated) markUnlocked(path);
         if (!unlocking.delete(path)) return; // played for real meanwhile
         audio.pause();
         audio.currentTime = 0;
@@ -81,16 +85,28 @@ export function createSoundPlayer(paths) {
   return { play, unlock, onFirstUnlock, onUnlocked };
 }
 
+// True while the current event is a real user activation (a tap or a key,
+// not a scroll). Safari 16.4+ has navigator.userActivation; where it is
+// missing, trust the caller (it only calls from gesture handlers).
+function hasUserActivation() {
+  const activation = globalThis.navigator?.userActivation;
+  return activation ? activation.isActive : true;
+}
+
 // Events that count as a user gesture for media playback in Safari (iOS
 // included): a tap ends with touchend, then click; keydown covers keyboards.
 // touchstart and pointerdown fire too early to count, so they're not used.
+// A touchend that ends a scroll is not an activation: hasUserActivation()
+// filters it out.
 const GESTURE_EVENTS = ["touchend", "click", "keydown"];
+const CLICK_LIKE = new Set(["click", "keydown"]);
 
 // After a reload nobody has tapped yet, so the sounds start locked. Any
-// gesture on the page unlocks them (capture phase, so no handler can stop
-// it); the listeners go once a sound is really unlocked. With `prompt`
-// (a timer is already running), a "Tap to enable sound" bar asks for that
-// gesture; tapping it, or any gesture that unlocks, removes it.
+// real gesture on the page unlocks them (capture phase, so no handler can
+// stop it); the listeners stay until a sound is really unlocked, so a
+// failed unlock is retried on the next tap. With `prompt` (a timer is
+// already running), a "Tap to enable sound" bar asks for that gesture; it
+// goes on the first real gesture, without waiting for the audio to answer.
 export function unlockOnGesture(sounds, { prompt = false } = {}) {
   let bar = null;
 
@@ -100,9 +116,11 @@ export function unlockOnGesture(sounds, { prompt = false } = {}) {
   }
 
   function onGesture(event) {
+    const activation = globalThis.navigator?.userActivation;
+    const real = activation ? activation.isActive : CLICK_LIKE.has(event.type);
+    if (!real) return;
     sounds.unlock();
-    // The bar was tapped: a sure gesture, so it has done its job.
-    if (event.target?.closest?.(".sound-bar")) removeBar();
+    removeBar();
   }
 
   for (const type of GESTURE_EVENTS) {

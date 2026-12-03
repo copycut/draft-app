@@ -160,6 +160,20 @@ test("any tap after a reload unlocks sound and removes the bar", async ({
   await page.locator(S.appReady).waitFor({ state: "attached" });
   await expect(page.locator(S.soundBar)).toBeVisible();
 
+  // A touch that isn't a user activation (like the end of a scroll) does
+  // not unlock sound, so the bar stays.
+  // (Playwright's evaluate counts as a gesture itself, so the browser's
+  // answer is overridden for this one event, then restored.)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "userActivation", {
+      value: { isActive: false },
+      configurable: true,
+    });
+    document.body.dispatchEvent(new Event("touchend", { bubbles: true }));
+    delete navigator.userActivation;
+  });
+  await expect(page.locator(S.soundBar)).toBeVisible();
+
   // A tap on something that isn't a control.
   await page.locator(S.roundTimer).click();
   await expect(page.locator(S.soundBar)).toHaveCount(0);
