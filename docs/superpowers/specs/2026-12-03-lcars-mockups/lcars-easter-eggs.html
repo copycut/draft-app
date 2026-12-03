@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LCARS easter eggs mockup</title>
+<style>
+  @font-face { font-family: Antonio; src: url("../../../../themes/lcars/fonts/Antonio-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --bg:#000; --orange:#ff9c00; --peach:#ffcc99; --lilac:#cc99cc; --violet:#9999ff; --ink:#000;
+    --mW:#f8e7b9; --mU:#5aa9e6; --mB:#9a8aa8; --mR:#f0614a; --mG:#3fbf73;
+    --borg:#39ff6a; --borg-dark:#06210f; --kl:#d4282a; --kl-gold:#c8963e; --kl-dark:#250707; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#222; color:var(--peach); font-family:Antonio,"Arial Narrow",sans-serif; letter-spacing:.04em; text-transform:uppercase; display:flex; flex-direction:column; align-items:center; gap:16px; padding:16px; }
+  .note { text-transform:none; letter-spacing:0; font-family:system-ui,sans-serif; color:#ccc; font-size:14px; max-width:1100px; }
+  .screen { width:1100px; background:#000; border-radius:14px; padding:20px 24px; display:grid; grid-template-columns: 1.25fr 1fr; gap:24px; }
+  .head { display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+  .head b { background:var(--peach); color:var(--ink); padding:4px 16px; font-size:22px; border-radius:18px 0 0 18px; }
+  .head i { flex:1; height:10px; background:var(--lilac); border-radius:0 5px 5px 0; }
+  .head.v b { background:var(--violet); }
+
+  table { width:100%; border-collapse:separate; border-spacing:0 5px; font-size:20px; }
+  th { text-align:left; color:var(--violet); font-size:15px; padding:0 8px; }
+  td { padding:8px; background:#14101c; position:relative; white-space:nowrap; }
+  td .cell { display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden; }
+  td .txt { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .tag, .band { flex:0 0 auto; }
+  td:first-child { border-radius:18px 0 0 18px; color:var(--ink); background:var(--peach); text-align:center; width:40px; }
+  td:last-child { border-radius:0 18px 18px 0; color:var(--orange); text-align:right; }
+  .deck { display:flex; align-items:center; gap:10px; min-width:0; }
+  .band { display:inline-flex; width:38px; height:14px; flex:0 0 auto; } .band i { flex:1; }
+  .W{background:var(--mW)} .U{background:var(--mU)} .B{background:var(--mB)} .R{background:var(--mR)} .G{background:var(--mG)}
+  .num { text-align:center; color:var(--lilac); }
+
+  /* ---- Borg: assimilated ---- */
+  tr.borg td { background:var(--borg-dark); color:var(--borg); text-shadow:0 0 6px rgba(57,255,106,.7); }
+  tr.borg td:first-child { background:var(--borg); color:var(--borg-dark); text-shadow:none; }
+  tr.borg td::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background: repeating-linear-gradient(0deg, rgba(57,255,106,.14) 0 1px, transparent 1px 3px); }
+  tr.borg td:first-child::after { background:none; }
+  tr.borg .glitch { display:inline-block; animation: borg-shift 4.5s steps(1) infinite; }
+  tr.borg td:nth-child(3) .glitch { animation-delay: -1.7s; }
+  .tag { font-size:11px; padding:2px 5px; margin-left:0; vertical-align:middle; letter-spacing:.12em; }
+  tr.borg .tag { background:var(--borg); color:var(--borg-dark); text-shadow:none; animation: blink 1.3s steps(1) infinite; }
+  @keyframes borg-shift {
+    0%, 86%, 100% { transform:none; clip-path:none; filter:none; }
+    87% { transform:translateX(6px); clip-path: inset(0 0 55% 0); }
+    89% { transform:translateX(-8px); clip-path: inset(40% 0 0 0); filter: hue-rotate(40deg); }
+    91% { transform:translateX(3px) skewX(-8deg); }
+    93% { transform:none; clip-path: inset(20% 0 30% 0); }
+  }
+
+  /* ---- Klingon ---- */
+  tr.klingon td { background:linear-gradient(90deg, var(--kl-dark), #120404); color:var(--kl-gold); }
+  tr.klingon td:first-child { background:var(--kl); color:#000; }
+  tr.klingon td:last-child { color:var(--kl); }
+  tr.klingon .name { color:var(--kl); text-shadow: 0 0 8px rgba(212,40,42,.6); }
+  .kl { position:relative; display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+  .kl.glyphs { color:transparent !important; text-shadow:none !important; }
+  .kl.glyphs::after { content:attr(data-glyph); position:absolute; inset:0; overflow:hidden; white-space:nowrap; color:var(--kl); transform:skewX(-12deg); text-shadow: 2px 0 var(--kl-gold); }
+  tr.klingon .tag { background:var(--kl-gold); color:#000; }
+
+  /* match log */
+  .match { display:grid; grid-template-columns: 50px 1fr 40px 1fr; gap:5px; margin-bottom:6px; font-size:19px; }
+  .match > span { background:#1d1726; padding:9px 12px; position:relative; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .match .rd { background:var(--violet); color:var(--ink); border-radius:20px 0 0 20px; text-align:center; }
+  .match .vs { text-align:center; color:var(--lilac); font-size:15px; }
+  .match > span:last-child { border-radius:0 20px 20px 0; }
+  .match .win { background:var(--orange); color:var(--ink); }
+  .match .p.borg { background:var(--borg-dark); color:var(--borg); text-shadow:0 0 6px rgba(57,255,106,.7); }
+  .match .p.borg::after { content:""; position:absolute; inset:0; background: repeating-linear-gradient(0deg, rgba(57,255,106,.14) 0 1px, transparent 1px 3px); }
+  .match .p.borg .glitch { display:inline-block; animation: borg-shift 4.5s steps(1) infinite -3s; }
+  .match .p.klingon { background:var(--kl-dark); color:var(--kl); }
+
+  @keyframes blink { 50% { opacity:.35 } }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important } }
+</style>
+</head>
+<body>
+  <p class="note"><b>Easter eggs — mockup.</b> Names are placeholders. A player or deck containing <b>"borg"</b> or <b>"collective"</b> is assimilated: sickly green, scanlines, an "ASSIMILATED" tag, and every few seconds the text tears sideways while a few letters flicker into hex codes. A name or deck containing <b>"klingon"</b> or <b>"Qo'nos"</b> turns blood red and bronze, and every few seconds the text glitches into alien glyphs for a moment, then snaps back. In the real theme the Klingon glyphs would use a proper Klingon (pIqaD) font if one with a suitable licence exists; here, angular runes stand in. The effects apply to the whole row in the players table, and to the player's cell in the match log, podium and registration manifest.</p>
+
+  <div class="screen">
+    <div>
+      <div class="head"><b>PLAYERS</b><i></i></div>
+      <table style="table-layout:fixed"><colgroup><col style="width:44px"><col><col style="width:27%"><col style="width:30px"><col style="width:30px"><col style="width:30px"><col style="width:44px"></colgroup>
+        <tr><th>#</th><th>NAME</th><th>DECK</th><th>W</th><th>D</th><th>L</th><th style="text-align:right">PTS</th></tr>
+        <tr><td>1</td><td><span class="cell"><span class="txt">ALEXANDRA THE UNBREAKABLE OF CARDIFF</span></span></td><td><span class="deck"><span class="txt">JUSTICE</span> <span class="band"><i class="W"></i><i class="U"></i></span></span></td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td>6</td></tr>
+        <tr class="borg"><td>2</td><td><span class="cell"><span class="txt glitch" data-hex>HUGH OF BORG</span><span class="tag">ASSIMILATED</span></span></td><td><span class="deck"><span class="glitch" data-hex>NANOPROBES</span> <span class="band"><i class="U"></i><i class="B"></i></span></span></td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td>6</td></tr>
+        <tr class="klingon"><td>3</td><td class="name"><span class="cell"><span class="txt kl" data-kl>MARTOK</span><span class="tag">QAPLA'</span></span></td><td><span class="deck"><span class="kl" data-kl>QO'NOS RAGE</span> <span class="band"><i class="R"></i><i class="B"></i></span></span></td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td>3</td></tr>
+        <tr class="borg"><td>4</td><td><span class="cell"><span class="txt glitch" data-hex>BOB</span><span class="tag">ASSIMILATED</span></span></td><td><span class="deck"><span class="glitch" data-hex>THE COLLECTIVE</span> <span class="band"><i class="G"></i></span></span></td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td>1</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="head v"><b>MATCH LOG</b><i></i></div>
+      <div class="match"><span class="rd">R2</span><span class="p borg"><span class="glitch" data-hex>HUGH OF BORG</span></span><span class="vs">VS</span><span class="p klingon"><span class="kl" data-kl>MARTOK</span></span></div>
+      <div class="match"><span class="rd">R2</span><span class="p win">ALICE</span><span class="vs">VS</span><span class="p borg"><span class="glitch" data-hex>BOB</span></span></div>
+      <div class="match"><span class="rd">R1</span><span class="p klingon"><span class="kl" data-kl>MARTOK</span></span><span class="vs">VS</span><span class="p win">ALICE</span></div>
+    </div>
+  </div>
+
+<script>
+  // Borg: a few letters flicker into hex for a moment.
+  const hexEls = [...document.querySelectorAll("[data-hex]")];
+  hexEls.forEach((el) => (el.dataset.text = el.textContent));
+  setInterval(() => {
+    hexEls.forEach((el) => {
+      if (Math.random() > 0.35) return;
+      const t = [...el.dataset.text];
+      for (let n = 0; n < 2; n++) {
+        const i = Math.floor(Math.random() * t.length);
+        if (t[i] !== " ") t[i] = Math.floor(Math.random() * 16).toString(16).toUpperCase();
+      }
+      el.textContent = t.join("");
+      setTimeout(() => (el.textContent = el.dataset.text), 220);
+    });
+  }, 900);
+
+  // Klingon: the text briefly turns into alien glyphs, letter by letter, then back.
+  const GLYPHS = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ";
+  const klEls = [...document.querySelectorAll("[data-kl]")];
+  klEls.forEach((el) => (el.dataset.text = el.textContent));
+  function toGlyphs(s) { return [...s].map((c) => (c === " " ? " " : GLYPHS[(c.charCodeAt(0) * 7) % GLYPHS.length])).join(""); }
+  klEls.forEach((el, k) => {
+    setTimeout(function cycle() {
+      const text = el.dataset.text; let i = 0;
+      const step = setInterval(() => {
+        i++;
+        el.dataset.glyph = toGlyphs(text.slice(0, i)) + text.slice(i);
+        el.classList.add("glyphs");
+        if (i >= text.length) {
+          clearInterval(step);
+          setTimeout(() => { el.classList.remove("glyphs"); }, 900);
+        }
+      }, 45);
+      setTimeout(cycle, 4200 + Math.random() * 1500);
+    }, 800 + k * 700);
+  });
+</script>
+</body>
+</html>

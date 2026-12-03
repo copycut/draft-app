@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LCARS registration keyboard mode</title>
+<style>
+  @font-face { font-family: Antonio; src: url("../../../../themes/lcars/fonts/Antonio-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --bg:#000; --orange:#ff9c00; --peach:#ffcc99; --lilac:#cc99cc; --violet:#9999ff; --ink:#000;
+    --mW:#f8e7b9; --mU:#5aa9e6; --mB:#9a8aa8; --mR:#f0614a; --mG:#3fbf73; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#222; color:var(--peach); font-family:Antonio,"Arial Narrow",sans-serif; letter-spacing:.04em; text-transform:uppercase; display:flex; flex-direction:column; align-items:center; gap:14px; padding:16px; }
+  .note { text-transform:none; letter-spacing:0; font-family:system-ui,sans-serif; color:#ccc; font-size:14px; max-width:1180px; }
+  .demo button { font:14px system-ui; padding:6px 12px; border-radius:6px; border:1px solid #555; background:#333; color:#eee; cursor:pointer; }
+
+  .ipad { width:1180px; height:820px; background:var(--bg); border-radius:18px; position:relative; overflow:hidden; }
+  /* the part of the screen the keyboard leaves visible */
+  .visible { position:absolute; inset:0 0 auto 0; height:410px; padding:12px 14px; display:grid; grid-template-columns:110px 1fr; grid-template-rows:44px 1fr; gap:6px; }
+  .elbow { background:var(--violet); border-top-left-radius:40px; border-bottom-left-radius:40px; grid-row:1 / 3; position:relative; }
+  .elbow::after { content:""; position:absolute; right:0; top:44px; bottom:0; width:24px; background:var(--bg); border-top-left-radius:22px; }
+  .topline { display:flex; align-items:center; gap:6px; }
+  .topline span { height:18px; background:var(--violet); flex:1; } .topline .p { flex:0 0 60px; background:var(--peach); }
+  .topline h1 { margin:0 0 0 6px; font-size:30px; color:var(--violet); white-space:nowrap; }
+  .topline .cnt { background:var(--orange); color:var(--ink); font-size:22px; padding:2px 14px; border-radius:0 16px 16px 0; height:auto; flex:0 0 auto; }
+
+  .body { display:flex; flex-direction:column; gap:10px; padding:6px 0 0 10px; }
+  .fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .field { display:grid; grid-template-columns:96px 1fr; gap:4px; height:62px; }
+  .field label { background:var(--lilac); color:var(--ink); display:flex; align-items:flex-end; justify-content:flex-end; padding:6px 10px; font-size:20px; border-radius:31px 0 0 31px; }
+  .field.deck label { background:var(--peach); }
+  .field input { font:700 30px Antonio,sans-serif; letter-spacing:.05em; text-transform:uppercase; color:var(--orange); background:#120d18; border:0; border-bottom:4px solid var(--lilac); padding:0 14px; outline:none; border-radius:0 31px 31px 0; }
+  .field.focus input { border-bottom-color:var(--orange); box-shadow: inset 0 -26px 34px -26px rgba(255,156,0,.3); }
+  .row2 { display:grid; grid-template-columns:1fr auto; gap:8px; }
+  .toggles { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+  .tg { height:74px; border:0; background:#15111c; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font:700 14px Antonio,sans-serif; letter-spacing:.06em; color:#6b5a7a; position:relative; cursor:pointer; }
+  .tg:first-child { border-radius:37px 0 0 37px; }
+  .tg img { width:32px; height:32px; opacity:.35; filter:grayscale(1); }
+  .tg::after { content:""; position:absolute; left:0; right:0; bottom:0; height:6px; background:#2b2233; }
+  .tg.on { color:var(--ink); } .tg.on img { opacity:1; filter:none; } .tg.on::after { background:var(--orange); }
+  .tg.on[data-c=W]{background:var(--mW)} .tg.on[data-c=U]{background:var(--mU)} .tg.on[data-c=B]{background:var(--mB)} .tg.on[data-c=R]{background:var(--mR)} .tg.on[data-c=G]{background:var(--mG)}
+  .acts { display:flex; gap:5px; }
+  .pill { height:74px; padding:0 30px; display:flex; align-items:center; font:700 26px Antonio,sans-serif; letter-spacing:.05em; color:var(--ink); background:var(--orange); border:0; }
+  .pill.r { border-radius:0 37px 37px 0; background:var(--violet); }
+  .last { font-size:17px; color:var(--lilac); display:flex; gap:8px; align-items:center; }
+  .last b { color:var(--orange); font-weight:700; }
+  .last .band { display:inline-flex; width:40px; height:14px; } .band i { flex:1; } .band .W{background:var(--mW)} .band .U{background:var(--mU)}
+
+  /* fake iPad keyboard */
+  .kb { position:absolute; left:0; right:0; bottom:0; height:410px; background:#2c2c2e; border-top:1px solid #444; padding:10px 8px; display:flex; flex-direction:column; gap:8px; font:16px system-ui; text-transform:none; letter-spacing:0; }
+  .kb .bar { height:36px; display:flex; justify-content:space-between; align-items:center; color:#8e8e93; padding:0 10px; }
+  .kb .row { display:flex; gap:7px; flex:1; } .kb .k { flex:1; background:#6c6c70; border-radius:8px; color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .kb .k.w { flex:1.6; background:#48484a; font-size:16px; } .kb .k.go { background:#0a84ff; flex:1.8; font-size:16px; }
+  .kb .label { position:absolute; right:16px; top:-30px; color:#888; font-size:13px; }
+</style>
+</head>
+<body>
+  <p class="note"><b>Crew registration with the iPad keyboard up — mockup.</b> The grey area at the bottom stands in for the on-screen keyboard. Everything you need stays in the top half: a slim frame, Name and Deck side by side, the colour buttons and REGISTER right under them, and a counter in the top bar. The keyboard's blue key says "Next" on Name and "Register" on Deck: Return on Deck adds the player and puts you back on Name, so the keyboard never has to close. The line under the buttons confirms the last player added.</p>
+  <div class="ipad">
+    <div class="visible">
+      <div class="elbow"></div>
+      <div class="topline"><h1>CREW REGISTRATION</h1><span></span><span class="p"></span><span class="cnt">6 / 8 CREW</span></div>
+      <div class="body">
+        <div class="fields">
+          <div class="field focus"><label>NAME</label><input value="RIKER" aria-label="Player name"></div>
+          <div class="field deck"><label>DECK</label><input value="" placeholder="" aria-label="Deck name"></div>
+        </div>
+        <div class="row2">
+          <div class="toggles" id="toggles">
+            <button class="tg" data-c="W"><img src="../../../../assets/white.svg" alt="">WHITE</button>
+            <button class="tg" data-c="U"><img src="../../../../assets/blue.svg" alt="">BLUE</button>
+            <button class="tg" data-c="B"><img src="../../../../assets/black.svg" alt="">BLACK</button>
+            <button class="tg on" data-c="R"><img src="../../../../assets/red.svg" alt="">RED</button>
+            <button class="tg on" data-c="G"><img src="../../../../assets/green.svg" alt="">GREEN</button>
+          </div>
+          <div class="acts"><button class="pill">REGISTER</button><button class="pill r">DONE</button></div>
+        </div>
+        <div class="last">LAST REGISTERED: <b>CRUSHER</b> · TRIAGE <span class="band"><i class="W"></i><i class="U"></i></span></div>
+      </div>
+    </div>
+    <div class="kb">
+      <div class="bar"><span>↶ ↷ ⎘</span><span>"Riker"  Rikers  Riker's</span><span>⌄</span></div>
+      <div class="row"><span class="k">Q</span><span class="k">W</span><span class="k">E</span><span class="k">R</span><span class="k">T</span><span class="k">Y</span><span class="k">U</span><span class="k">I</span><span class="k">O</span><span class="k">P</span><span class="k w">⌫</span></div>
+      <div class="row"><span class="k">A</span><span class="k">S</span><span class="k">D</span><span class="k">F</span><span class="k">G</span><span class="k">H</span><span class="k">J</span><span class="k">K</span><span class="k">L</span><span class="k go">Next</span></div>
+      <div class="row"><span class="k w">⇧</span><span class="k">Z</span><span class="k">X</span><span class="k">C</span><span class="k">V</span><span class="k">B</span><span class="k">N</span><span class="k">M</span><span class="k">,</span><span class="k">.</span><span class="k w">⇧</span></div>
+      <div class="row"><span class="k w">.?123</span><span class="k w">🌐</span><span class="k" style="flex:6"></span><span class="k w">.?123</span><span class="k w">⌨</span></div>
+    </div>
+  </div>
+<script>
+  document.getElementById("toggles").onclick = (e) => { const b = e.target.closest(".tg"); if (b) b.classList.toggle("on"); };
+</script>
+</body>
+</html>

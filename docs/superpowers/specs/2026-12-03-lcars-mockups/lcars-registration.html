@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LCARS crew registration mockup</title>
+<style>
+  @font-face { font-family: Antonio; src: url("../../../../themes/lcars/fonts/Antonio-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --bg:#000; --orange:#ff9c00; --peach:#ffcc99; --lilac:#cc99cc; --violet:#9999ff; --red:#ff3b30; --ink:#000; --frame:var(--violet); --frame2:var(--lilac);
+    --mW:#f8e7b9; --mU:#5aa9e6; --mB:#9a8aa8; --mR:#f0614a; --mG:#3fbf73; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#222; color:var(--peach); font-family:Antonio,"Arial Narrow",sans-serif; letter-spacing:.04em; text-transform:uppercase; display:flex; flex-direction:column; align-items:center; gap:14px; padding:16px; }
+  .note { text-transform:none; letter-spacing:0; font-family:system-ui,sans-serif; color:#ccc; font-size:14px; max-width:1180px; }
+  .ipad { width:1180px; height:820px; background:var(--bg); border-radius:18px; padding:14px; position:relative; overflow:hidden;
+    display:grid; grid-template-columns:168px 1fr; grid-template-rows:112px 1fr 76px; gap:6px; }
+  .elbow-top { background:var(--frame); border-top-left-radius:70px; position:relative; }
+  .elbow-top::after { content:""; position:absolute; right:0; bottom:0; width:40px; height:36px; background:var(--bg); border-top-left-radius:30px; }
+  .top-bar { display:grid; grid-template-rows:1fr 36px; }
+  .top-title { display:flex; align-items:center; justify-content:flex-end; gap:14px; padding-right:8px; }
+  .top-title h1 { margin:0; font-size:44px; color:var(--violet); } .top-title .sub { font-size:18px; color:var(--lilac); }
+  .bar-row { display:flex; gap:6px; } .bar-row span { background:var(--frame); height:22px; align-self:flex-end; }
+  .bar-row .b1{flex:3} .bar-row .b2{flex:1;background:var(--frame2)} .bar-row .b3{flex:0 0 70px;background:var(--peach)} .bar-row .b4{flex:2} .bar-row .b5{flex:0 0 26px;border-radius:0 13px 13px 0;background:var(--orange)}
+  .side { display:flex; flex-direction:column; gap:6px; padding-right:40px; }
+  .side .seg { background:var(--frame2); flex:1; display:flex; align-items:flex-end; justify-content:flex-end; padding:6px 10px; color:var(--ink); font-size:18px; font-weight:700; }
+  .side .o{background:var(--orange)} .side .p{background:var(--peach)} .side .v{background:var(--violet)} .side .tall{flex:2.2} .side .lit{animation:blink 1.6s steps(1) infinite}
+  .elbow-bot { background:var(--frame); border-bottom-left-radius:70px; position:relative; }
+  .elbow-bot::after { content:""; position:absolute; right:0; top:0; width:40px; height:36px; background:var(--bg); border-bottom-left-radius:30px; }
+  .bot-bar { display:flex; gap:6px; } .bot-bar span { background:var(--frame); height:22px; } .bot-bar .b1{flex:1} .bot-bar .b2{flex:0 0 120px;background:var(--peach)} .bot-bar .b3{flex:2;background:var(--frame2)}
+  .btn-sm { height:40px; padding:0 18px; display:flex; align-items:center; background:var(--orange); color:var(--ink); font-weight:700; font-size:18px; border-radius:20px; }
+  .btn-sm.end { border-radius:0 20px 20px 0; }
+
+  .main { padding:6px 6px 6px 20px; display:grid; grid-template-columns: 1fr 330px; gap:24px; }
+  .head { display:flex; align-items:center; gap:6px; margin-bottom:14px; }
+  .head b { background:var(--orange); color:var(--ink); padding:4px 16px; font-size:24px; border-radius:18px 0 0 18px; }
+  .head i { flex:1; height:10px; background:var(--lilac); border-radius:0 5px 5px 0; }
+  .head.v b { background:var(--violet); }
+
+  .reg { display:flex; flex-direction:column; gap:18px; }
+  .field { display:grid; grid-template-columns: 170px 1fr; gap:6px; height:76px; }
+  .field label { background:var(--lilac); color:var(--ink); display:flex; align-items:flex-end; justify-content:flex-end; padding:8px 12px; font-size:22px; border-radius:38px 0 0 38px; }
+  .field.deck label { background:var(--peach); }
+  .field input { font:700 38px Antonio,sans-serif; letter-spacing:.05em; text-transform:uppercase; color:var(--orange); background:#120d18; border:0; border-bottom:4px solid var(--lilac); padding:0 18px; outline:none; border-radius:0 38px 38px 0; }
+  .field input:focus { border-bottom-color:var(--orange); box-shadow: inset 0 -30px 40px -30px rgba(255,156,0,.25); }
+  .caret { display:inline-block; width:16px; height:34px; background:var(--orange); vertical-align:middle; animation: blink 1s steps(1) infinite; }
+
+  .colors { display:grid; grid-template-columns: 170px 1fr; gap:6px; }
+  .colors label { background:var(--violet); color:var(--ink); display:flex; align-items:flex-end; justify-content:flex-end; padding:8px 12px; font-size:22px; border-radius:38px 0 0 38px; }
+  .toggles { display:grid; grid-template-columns: repeat(5, 1fr); gap:6px; }
+  .tg { height:92px; border:0; background:#15111c; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; cursor:pointer; font:700 16px Antonio,sans-serif; letter-spacing:.06em; color:#6b5a7a; position:relative; }
+  .tg img { width:40px; height:40px; opacity:.35; filter:grayscale(1); }
+  .tg::after { content:""; position:absolute; left:0; right:0; bottom:0; height:8px; background:#2b2233; }
+  .tg:last-child { border-radius:0 38px 38px 0; }
+  .tg.on { color:var(--ink); } .tg.on img { opacity:1; filter:none; }
+  .tg.on[data-c=W] { background:var(--mW) } .tg.on[data-c=U] { background:var(--mU) } .tg.on[data-c=B] { background:var(--mB) } .tg.on[data-c=R] { background:var(--mR) } .tg.on[data-c=G] { background:var(--mG) }
+  .tg.on::after { background:var(--orange); }
+
+  .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:6px; }
+  .pill { height:68px; padding:0 40px; display:flex; align-items:center; font:700 30px Antonio,sans-serif; letter-spacing:.05em; color:var(--ink); background:var(--orange); border:0; cursor:pointer; }
+  .pill.l { border-radius:34px 0 0 34px; } .pill.r { border-radius:0 34px 34px 0; background:var(--violet); }
+
+  /* manifest */
+  .count { font-size:64px; color:var(--orange); line-height:1; } .count small { font-size:26px; color:var(--lilac); }
+  .slots { display:grid; grid-template-columns:repeat(8,1fr); gap:4px; margin:8px 0 16px; } .slots i { height:16px; background:#2b2233; } .slots i.on { background:var(--orange); }
+  .crew { display:flex; flex-direction:column; gap:5px; }
+  .row { display:grid; grid-template-columns: 34px 1fr 56px; gap:4px; height:38px; }
+  .row .n { background:var(--peach); color:var(--ink); display:flex; align-items:center; justify-content:center; border-radius:19px 0 0 19px; font-size:18px; }
+  .row .who { background:#14101c; display:flex; flex-direction:column; justify-content:center; padding:0 10px; font-size:17px; line-height:1.05; }
+  .row .who em { font-style:normal; font-size:13px; color:var(--lilac); }
+  .row.new .who { animation: flash 1.2s ease-out; }
+  /* deck colours as an LCARS colour band */
+  .band { display:flex; border-radius:0 19px 19px 0; overflow:hidden; }
+  .band b { flex:1; } .band .W{background:var(--mW)} .band .U{background:var(--mU)} .band .B{background:var(--mB)} .band .R{background:var(--mR)} .band .G{background:var(--mG)} .band .none{background:#3a3340}
+
+  @keyframes blink { 50% { opacity:.35 } }
+  @keyframes flash { from { background:var(--orange); color:var(--ink) } }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important } }
+
+  .cmp { width:1180px; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .cmp .card { background:#000; border-radius:12px; padding:16px; }
+  .cmp h3 { margin:0 0 10px; color:var(--orange); font-size:22px; } .cmp p { font-family:system-ui; text-transform:none; letter-spacing:0; color:#ccc; font-size:14px; margin:10px 0 0; }
+  .trow { display:grid; grid-template-columns:40px 1fr 1fr 90px 40px; gap:4px; height:40px; font-size:19px; }
+  .trow > * { background:#14101c; display:flex; align-items:center; padding:0 8px; }
+  .trow .r1 { background:var(--peach); color:var(--ink); justify-content:center; border-radius:20px 0 0 20px; }
+  .trow .pts { color:var(--orange); justify-content:flex-end; border-radius:0 20px 20px 0; }
+  .icons { gap:3px; } .icons img { width:22px; height:22px; }
+  .trow .band { border-radius:0; padding:0; align-items:stretch; }
+</style>
+</head>
+<body>
+  <p class="note"><b>Crew registration — mockup.</b> A full-screen view inside the frame, opened by an "ADD CREW" button on the tournament screen while the roster is open (before round 1). It stays open between players: type, pick colours, "REGISTER", and the fields clear for the next one. The manifest on the right fills up as you go, with the newest player flashing in. "DONE" goes back to the tournament screen. The colour buttons below are clickable.</p>
+
+  <div class="ipad">
+    <div class="elbow-top"></div>
+    <div class="top-bar">
+      <div class="top-title"><span class="sub">ROSTER OPEN · ROUND 1 NOT STARTED</span><h1>CREW REGISTRATION</h1></div>
+      <div class="bar-row"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span><span class="b5"></span></div>
+    </div>
+    <div class="side">
+      <div class="seg o">01-DRAFT</div>
+      <div class="seg tall lit">02-CREW</div>
+      <div class="seg p">03-STANDINGS</div>
+      <div class="seg v">04-ROUNDS</div>
+      <div class="seg">05-LOG</div>
+    </div>
+    <div class="main">
+      <div class="reg">
+        <div class="head"><b>NEW CREW MEMBER</b><i></i></div>
+        <div class="field"><label>NAME</label><input value="RIKER" aria-label="Player name"></div>
+        <div class="field deck"><label>DECK</label><input value="BOLD GAMBIT" aria-label="Deck name"></div>
+        <div class="colors"><label>COLOURS</label>
+          <div class="toggles" id="toggles">
+            <button class="tg" data-c="W"><img src="../../../../assets/white.svg" alt="">WHITE</button>
+            <button class="tg" data-c="U"><img src="../../../../assets/blue.svg" alt="">BLUE</button>
+            <button class="tg" data-c="B"><img src="../../../../assets/black.svg" alt="">BLACK</button>
+            <button class="tg on" data-c="R"><img src="../../../../assets/red.svg" alt="">RED</button>
+            <button class="tg on" data-c="G"><img src="../../../../assets/green.svg" alt="">GREEN</button>
+          </div>
+        </div>
+        <div class="actions"><button class="pill l">REGISTER</button><button class="pill r">DONE</button></div>
+      </div>
+      <div>
+        <div class="head v"><b>MANIFEST</b><i></i></div>
+        <div class="count">6 <small>/ 8 CREW</small></div>
+        <div class="slots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+        <div class="crew">
+          <div class="row"><span class="n">1</span><span class="who">PICARD<em>JUSTICE</em></span><span class="band"><b class="W"></b><b class="U"></b></span></div>
+          <div class="row"><span class="n">2</span><span class="who">DATA<em>LOGIC</em></span><span class="band"><b class="U"></b><b class="B"></b></span></div>
+          <div class="row"><span class="n">3</span><span class="who">TROI<em>EMPATHY</em></span><span class="band"><b class="W"></b><b class="G"></b></span></div>
+          <div class="row"><span class="n">4</span><span class="who">WORF<em>HONOR</em></span><span class="band"><b class="R"></b><b class="B"></b></span></div>
+          <div class="row"><span class="n">5</span><span class="who">CRUSHER<em>TRIAGE</em></span><span class="band"><b class="W"></b><b class="U"></b><b class="G"></b></span></div>
+          <div class="row new"><span class="n">6</span><span class="who">LA FORGE<em>OVERDRIVE</em></span><span class="band"><b class="none"></b></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="elbow-bot"></div>
+    <div class="bot-bar"><span class="b1"></span><span class="b2"></span><div class="btn-sm">CHANGE THEME</div><span class="b3"></span><div class="btn-sm end">CLEAR DATA</div></div>
+  </div>
+
+  <div class="cmp">
+    <div class="card">
+      <h3>A · Colour band (my pick)</h3>
+      <div class="trow"><span class="r1">1</span><span>PICARD</span><span>JUSTICE</span><span class="band"><b class="W"></b><b class="U"></b></span><span class="pts">6</span></div>
+      <div style="height:4px"></div>
+      <div class="trow"><span class="r1">5</span><span>CRUSHER</span><span>TRIAGE</span><span class="band"><b class="W"></b><b class="U"></b><b class="G"></b></span><span class="pts">3</span></div>
+      <p>Deck colours become a block of flat colour stripes, like the LCARS panels themselves. Readable from across the table, and it fits the look. Colourless shows as grey.</p>
+    </div>
+    <div class="card">
+      <h3>B · Mana icons</h3>
+      <div class="trow"><span class="r1">1</span><span>PICARD</span><span>JUSTICE</span><span class="icons"><img src="../../../../assets/white.svg" alt=""><img src="../../../../assets/blue.svg" alt=""></span><span class="pts">6</span></div>
+      <div style="height:4px"></div>
+      <div class="trow"><span class="r1">5</span><span>CRUSHER</span><span>TRIAGE</span><span class="icons"><img src="../../../../assets/white.svg" alt=""><img src="../../../../assets/blue.svg" alt=""><img src="../../../../assets/green.svg" alt=""></span><span class="pts">3</span></div>
+      <p>The same mana icons as the default theme. More recognisable for Magic players, but the round icons look less LCARS.</p>
+    </div>
+  </div>
+
+<script>
+  document.getElementById("toggles").onclick = (e) => { const b = e.target.closest(".tg"); if (b) b.classList.toggle("on"); };
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LCARS tournament + select mockup</title>
+<style>
+  @font-face { font-family: Antonio; src: url("../../../../themes/lcars/fonts/Antonio-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --bg:#000; --orange:#ff9c00; --peach:#ffcc99; --lilac:#cc99cc; --violet:#9999ff; --red:#ff3b30; --gold:#ffcc33; --ink:#000; --frame:var(--violet); --frame2:var(--lilac); }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#222; color:var(--peach); font-family:Antonio,"Arial Narrow",sans-serif; letter-spacing:.04em; text-transform:uppercase; display:flex; flex-direction:column; align-items:center; gap:14px; padding:16px; }
+  .note { text-transform:none; letter-spacing:0; font-family:system-ui,sans-serif; color:#ccc; font-size:14px; max-width:1180px; }
+  .demo { display:flex; gap:8px; font-family:system-ui; text-transform:none; }
+  .demo button { font:inherit; padding:6px 12px; border-radius:6px; border:1px solid #555; background:#333; color:#eee; cursor:pointer; }
+  .ipad { width:1180px; height:820px; background:var(--bg); border-radius:18px; padding:14px; position:relative; overflow:hidden;
+    display:grid; grid-template-columns:168px 1fr; grid-template-rows:112px 1fr 76px; gap:6px; }
+  .elbow-top { background:var(--frame); border-top-left-radius:70px; position:relative; }
+  .elbow-top::after { content:""; position:absolute; right:0; bottom:0; width:40px; height:36px; background:var(--bg); border-top-left-radius:30px; }
+  .top-bar { display:grid; grid-template-rows:1fr 36px; }
+  .top-title { display:flex; align-items:center; justify-content:flex-end; gap:14px; padding-right:8px; }
+  .top-title h1 { margin:0; font-size:44px; color:var(--violet); }
+  .top-title .sub { font-size:18px; color:var(--lilac); }
+  .bar-row { display:flex; gap:6px; } .bar-row span { background:var(--frame); height:22px; align-self:flex-end; }
+  .bar-row .b1{flex:3} .bar-row .b2{flex:1;background:var(--frame2)} .bar-row .b3{flex:0 0 70px;background:var(--peach)} .bar-row .b4{flex:2} .bar-row .b5{flex:0 0 26px;border-radius:0 13px 13px 0;background:var(--orange)}
+  .side { display:flex; flex-direction:column; gap:6px; padding-right:40px; }
+  .side .seg { background:var(--frame2); flex:1; display:flex; align-items:flex-end; justify-content:flex-end; padding:6px 10px; color:var(--ink); font-size:18px; font-weight:700; }
+  .side .o{background:var(--orange)} .side .p{background:var(--peach)} .side .v{background:var(--violet)} .side .tall{flex:2.2}
+  .side .lit { animation: blink 1.6s steps(1) infinite; }
+  .elbow-bot { background:var(--frame); border-bottom-left-radius:70px; position:relative; }
+  .elbow-bot::after { content:""; position:absolute; right:0; top:0; width:40px; height:36px; background:var(--bg); border-bottom-left-radius:30px; }
+  .bot-bar { display:flex; gap:6px; } .bot-bar span { background:var(--frame); height:22px; }
+  .bot-bar .b1{flex:1} .bot-bar .b2{flex:0 0 120px;background:var(--peach)} .bot-bar .b3{flex:2;background:var(--frame2)}
+  .btn-sm { height:40px; padding:0 18px; display:flex; align-items:center; background:var(--orange); color:var(--ink); font-weight:700; font-size:18px; border-radius:20px; }
+  .btn-sm.end { border-radius:0 20px 20px 0; }
+
+  .main { display:grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap:14px; padding:6px 6px 6px 20px; overflow:hidden; }
+  .panel { display:flex; flex-direction:column; gap:8px; min-height:0; }
+  .head { display:flex; align-items:center; gap:6px; }
+  .head b { background:var(--orange); color:var(--ink); padding:4px 16px; font-size:22px; border-radius:18px 0 0 18px; }
+  .head i { flex:1; height:10px; background:var(--lilac); border-radius:0 5px 5px 0; }
+  .head.v b { background:var(--violet); } .head.p b { background:var(--peach); }
+
+  /* command row */
+  .cmd { grid-column:1 / -1; display:flex; align-items:center; gap:8px; }
+  .pill { white-space:nowrap; height:54px; padding:0 22px; display:flex; align-items:center; font:700 24px Antonio,sans-serif; letter-spacing:.05em; color:var(--ink); background:var(--lilac); border:0; }
+  .pill.l { border-radius:27px 0 0 27px; background:var(--orange); } .pill.r { border-radius:0 27px 27px 0; }
+  .pill.off { opacity:.35; }
+  .clock { font-size:58px; color:var(--orange); padding:0 14px; font-variant-numeric:tabular-nums; }
+  .gauge { display:grid; grid-template-columns:repeat(25,1fr); gap:3px; width:150px; height:22px; }
+  .gauge b { background:var(--orange); } .gauge b.off { background:#2a1d0a; }
+  .hint { flex:1; font-size:16px; line-height:1.15; min-width:0; color:var(--violet); padding-left:10px; }
+  .pill.end { background:transparent; color:var(--red); border:3px solid var(--red); border-radius:27px; }
+
+  /* podium */
+  .podium { display:flex; align-items:flex-end; gap:8px; height:170px; }
+  .step { flex:1; display:flex; flex-direction:column; justify-content:flex-end; }
+  .step .name { font-size:22px; color:var(--peach); text-align:center; } .step .pts { font-size:16px; color:var(--lilac); text-align:center; margin-bottom:4px; }
+  .step .blk { color:var(--ink); font-size:40px; display:flex; align-items:flex-start; justify-content:center; padding-top:4px; }
+  .s1 .blk { height:110px; background:var(--gold); border-radius:16px 16px 0 0; } .s2 .blk { height:80px; background:var(--peach); border-radius:16px 0 0 0; } .s3 .blk { height:56px; background:var(--lilac); border-radius:0 16px 0 0; }
+  .s1 .name { color:var(--gold); }
+
+  /* match log */
+  .tbl { overflow:auto; min-height:0; } .log { display:flex; flex-direction:column; gap:6px; overflow:hidden; }
+  .match { display:grid; grid-template-columns: 54px 1fr 40px 1fr; gap:6px; align-items:stretch; }
+  .match .rd { background:var(--violet); color:var(--ink); font-size:18px; display:flex; align-items:center; justify-content:center; border-radius:20px 0 0 20px; }
+  .match .p { background:#1d1726; padding:8px 12px; font-size:20px; display:flex; justify-content:space-between; }
+  .match .p.win { background:var(--orange); color:var(--ink); }
+  .match .p.pending { outline:2px dashed var(--lilac); outline-offset:-4px; animation: breathe 2s ease-in-out infinite; }
+  .match .vs { display:flex; align-items:center; justify-content:center; color:var(--lilac); font-size:16px; background:#1d1726; }
+  .match .p:last-child { border-radius:0 20px 20px 0; }
+
+  /* players */
+  table { width:100%; border-collapse:separate; border-spacing:0 4px; font-size:19px; }
+  th { text-align:left; color:var(--violet); font-size:16px; font-weight:700; padding:0 8px; }
+  td { padding:6px 8px; background:#14101c; } td:first-child { border-radius:16px 0 0 16px; color:var(--ink); background:var(--peach); text-align:center; width:40px; }
+  td:last-child { border-radius:0 16px 16px 0; } td.pts { color:var(--orange); text-align:right; }
+  tr.dropped td { opacity:.4; text-decoration:line-through; } tr.dropped td:first-child { background:#555; }
+  .pips { display:inline-flex; gap:3px; } .pips i { width:12px; height:12px; border-radius:50%; } .pips .w{background:#f8f2d8} .pips .u{background:#4ea3ff} .pips .bk{background:#7a6a8a} .pips .r{background:#ff5a3c} .pips .g{background:#36c46b}
+
+  /* select screen thumbnail */
+  .thumb { width:1180px; display:flex; gap:16px; align-items:flex-start; }
+  .mini { width:590px; height:410px; background:#000; border-radius:12px; padding:10px; display:grid; grid-template-columns:84px 1fr; grid-template-rows:56px 1fr 38px; gap:4px; }
+  .mini .et { background:var(--orange); border-top-left-radius:36px; } .mini .eb { background:var(--orange); border-bottom-left-radius:36px; }
+  .mini .tb { display:flex; align-items:flex-end; justify-content:space-between; border-bottom:11px solid var(--orange); padding:0 6px 6px 16px; font-size:24px; color:var(--orange); }
+  .mini .sd { display:flex; flex-direction:column; gap:4px; padding-right:20px; } .mini .sd i { flex:1; background:var(--lilac); } .mini .sd i:nth-child(2){background:var(--peach)} .mini .sd i:nth-child(3){background:var(--violet)}
+  .mini .bb { border-top:11px solid var(--orange); }
+  .mini .ct { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:14px; }
+  .mini .ct h2 { margin:0; font-size:30px; color:var(--peach); }
+  .mini .opts { display:flex; gap:6px; }
+  .mini .opt { width:140px; height:110px; background:var(--orange); color:var(--ink); display:flex; flex-direction:column; justify-content:flex-end; padding:8px 10px; font-size:30px; }
+  .mini .opt small { font-size:13px; } .mini .opt:first-child { border-radius:40px 0 0 40px; padding-left:22px; } .mini .opt:last-child { border-radius:0 40px 40px 0; background:var(--lilac); }
+  .mini .opt:nth-child(2) { background:var(--peach); }
+  .mini .scan { font-size:14px; color:var(--violet); animation: blink 1.2s steps(1) infinite; }
+  .thumb p { font-family:system-ui; text-transform:none; letter-spacing:0; font-size:14px; color:#ccc; }
+
+  .ipad.won .s1 .blk { animation: glow 1s ease-in-out infinite alternate; }
+  @keyframes blink { 50% { opacity:.35 } } @keyframes breathe { 50% { outline-color: transparent } }
+  @keyframes glow { to { box-shadow:0 0 30px var(--gold) } }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important } }
+</style>
+</head>
+<body>
+  <p class="note"><b>LCARS tournament screen — mockup (iPad landscape).</b> Same frame as the draft screen, in violet so you can tell the two phases apart at a glance. The round timer is in a command row across the top. The podium and match log sit side by side, with the players table under the podium. Matches still waiting for a result "breathe" (dashed outline). The round timer gets the same red alert as the draft in its last minute.</p>
+
+  <div class="ipad" id="ipad">
+    <div class="elbow-top"></div>
+    <div class="top-bar">
+      <div class="top-title"><span class="sub">ROUND 2 · 8 CREW</span><h1>TOURNAMENT OPS</h1></div>
+      <div class="bar-row"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span><span class="b5"></span></div>
+    </div>
+    <div class="side">
+      <div class="seg o">01-DRAFT</div>
+      <div class="seg tall lit">02-ROUNDS</div>
+      <div class="seg p">03-STANDINGS</div>
+      <div class="seg v">04-ROSTER</div>
+      <div class="seg">05-LOG</div>
+    </div>
+    <div class="main">
+      <div class="cmd">
+        <button class="pill l off">NEXT PAIRINGS</button>
+        <span class="clock" id="clock">32:14</span>
+        <div class="gauge" id="gauge"></div>
+        <button class="pill r">PAUSE</button>
+        <span class="hint">ENTER RESULTS<br>FOR ROUND 2</span>
+        <button class="pill end">END TOURNAMENT</button>
+      </div>
+
+      <div class="panel">
+        <div class="head"><b>TOP 3</b><i></i></div>
+        <div class="podium">
+          <div class="step s2"><div class="name">DATA</div><div class="pts">6 PTS</div><div class="blk">2</div></div>
+          <div class="step s1"><div class="name">PICARD</div><div class="pts">6 PTS</div><div class="blk">1</div></div>
+          <div class="step s3"><div class="name">TROI</div><div class="pts">4 PTS</div><div class="blk">3</div></div>
+        </div>
+        <div class="head p"><b>PLAYERS</b><i></i></div>
+        <div class="tbl"><table>
+          <tr><th>#</th><th>NAME</th><th>DECK</th><th></th><th style="text-align:right">PTS</th></tr>
+          <tr><td>1</td><td>PICARD</td><td>JUSTICE</td><td><span class="pips"><i class="w"></i><i class="u"></i></span></td><td class="pts">6</td></tr>
+          <tr><td>2</td><td>DATA</td><td>LOGIC</td><td><span class="pips"><i class="u"></i><i class="bk"></i></span></td><td class="pts">6</td></tr>
+          <tr><td>3</td><td>TROI</td><td>EMPATHY</td><td><span class="pips"><i class="w"></i><i class="g"></i></span></td><td class="pts">4</td></tr>
+          <tr><td>4</td><td>WORF</td><td>HONOR</td><td><span class="pips"><i class="r"></i><i class="bk"></i></span></td><td class="pts">3</td></tr>
+          <tr class="dropped"><td>–</td><td>Q</td><td>CHAOS</td><td><span class="pips"><i class="r"></i><i class="u"></i></span></td><td class="pts">1</td></tr>
+        </table></div>
+      </div>
+
+      <div class="panel">
+        <div class="head v"><b>MATCH LOG</b><i></i></div>
+        <div class="log">
+          <div class="match"><span class="rd">R2</span><span class="p pending">PICARD</span><span class="vs">VS</span><span class="p pending">DATA</span></div>
+          <div class="match"><span class="rd">R2</span><span class="p win">TROI <span>WIN</span></span><span class="vs">VS</span><span class="p">WORF</span></div>
+          <div class="match"><span class="rd">R2</span><span class="p pending">CRUSHER</span><span class="vs">VS</span><span class="p pending">RIKER</span></div>
+          <div class="match"><span class="rd">R1</span><span class="p win">PICARD <span>WIN</span></span><span class="vs">VS</span><span class="p">WORF</span></div>
+          <div class="match"><span class="rd">R1</span><span class="p">TROI</span><span class="vs">VS</span><span class="p win">DATA <span>WIN</span></span></div>
+          <div class="match"><span class="rd">R1</span><span class="p">RIKER</span><span class="vs">DRAW</span><span class="p">CRUSHER</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="elbow-bot"></div>
+    <div class="bot-bar"><span class="b1"></span><span class="b2"></span><div class="btn-sm">CHANGE THEME</div><span class="b3"></span><div class="btn-sm end">CLEAR DATA</div></div>
+  </div>
+
+  <div class="demo"><button data-demo="won">Tournament ended (winner glows)</button><button data-demo="back">Back</button></div>
+
+  <div class="thumb">
+    <div class="mini">
+      <div class="et"></div><div class="tb"><span class="scan">AWAITING INPUT…</span><span>CREW COMPLEMENT</span></div>
+      <div class="sd"><i></i><i></i><i></i></div>
+      <div class="ct"><h2>HOW MANY PLAYERS?</h2>
+        <div class="opts"><div class="opt">4<small>2 CARDS / PICK</small></div><div class="opt">8<small>1 CARD / PICK</small></div><div class="opt">CUSTOM<small>2–12 PLAYERS</small></div></div>
+      </div>
+      <div class="eb"></div><div class="bb"></div>
+    </div>
+    <p><b>Player-count screen</b> (half size): same frame in orange, the three choices as one joined LCARS button block, and a blinking "awaiting input" readout. Each phase gets its own frame colour: <b>orange</b> for setup and draft, <b>violet</b> for the tournament, <b>red</b> for alerts.</p>
+  </div>
+
+<script>
+  const g = document.getElementById("gauge");
+  for (let i = 0; i < 25; i++) { const b = document.createElement("b"); if (i >= 16) b.className = "off"; g.append(b); }
+  let s = 32 * 60 + 14;
+  setInterval(() => { s = Math.max(0, s - 1); document.getElementById("clock").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
+  document.querySelector(".demo").onclick = (e) => { const d = e.target.dataset.demo; if (d) document.getElementById("ipad").classList.toggle("won", d === "won"); };
+</script>
+</body>
+</html>
