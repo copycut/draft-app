@@ -67,6 +67,22 @@ export const S = {
   lcarsPanel: "[data-lcars-side] [data-lcars-panel]",
   lcarsCurrentPanel: "[data-lcars-side] [data-lcars-panel][data-lcars-current]",
   starfield: "#lcars-starfield",
+  // LCARS draft console.
+  lcarsChip: "[data-lcars-chips] > *",
+  lcarsPass: "[data-lcars-pass]",
+  lcarsGaugeSegment: "[data-lcars-gauge] b",
+  lcarsGaugeLit: "[data-lcars-gauge] b:not(.off)",
+  lcarsPackCell: "[data-lcars-packs] > *",
+  lcarsPickCell: "[data-lcars-picks] > *",
+  lcarsPickDone: "[data-lcars-picks] > .done",
+  lcarsPickNow: "[data-lcars-picks] > .now",
+  lcarsTelemetry: "[data-lcars-telemetry]",
+  lcarsBanner: "[data-lcars-banner]",
+  lcarsRedAlert: "[data-lcars-redalert]",
+  lcarsConsole: "[data-lcars-console]",
+  clearData: '[data-action="clear-data"]',
+  lcarsDraftAlert: 'html[data-lcars-alert="draft"]',
+  lcarsAnyAlert: "html[data-lcars-alert]",
 };
 
 // Column index of "Points" in a players-table row.

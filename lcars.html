@@ -15,7 +15,8 @@
         - the side column [data-lcars-side] of five [data-lcars-panel]s,
         - the console area [data-lcars-console] with the core screens
           (body [data-screen] sections, shown/hidden by the core),
-        - the footer: "Change theme" and the core clear-data action.
+        - the footer: "Change theme" and the core clear-data action,
+        - the red-alert banner [data-lcars-redalert] over the header.
       themes/lcars/frame.js fills the title, readout and panel labels per
       screen; theme.css colours the frame from <html data-screen> and
       <html data-lcars-alert>. Every core hook (data-screen, data-bind,
@@ -84,44 +85,78 @@
           <p class="lcars-awaiting" data-lcars-awaiting>Awaiting input…</p>
         </section>
 
+        <!--
+          Draft console (themes/lcars/draft.js): chips, pass direction,
+          countdown, gauge / time-out banner, controls; right column with
+          pack / pick lights
+          and telemetry. The core binds draft-pack-pick / draft-phase-label
+          stay in the DOM for screen readers (the chips and pass row draw
+          the same information).
+        -->
         <section id="draft-screen" class="draft-screen" data-screen="draft">
-          <div class="draft-progress">
-            <p class="draft-pack-pick" data-bind="draft-pack-pick">
-              Pack 1 · Pick 1 / 14
-            </p>
-            <p class="draft-phase-label" data-bind="draft-phase-label">
-              Pass to your left ←
-            </p>
-          </div>
+          <div class="lcars-draft-main">
+            <div class="draft-progress sr-only">
+              <p class="draft-pack-pick" data-bind="draft-pack-pick">
+                Pack 1 · Pick 1 / 14
+              </p>
+              <p class="draft-phase-label" data-bind="draft-phase-label">
+                Pass to your left ←
+              </p>
+            </div>
 
-          <div class="draft-timer">
-            <span class="draft-timer-seconds" data-bind="draft-timer">40</span>
-          </div>
+            <div class="lcars-chips" data-lcars-chips aria-hidden="true"></div>
+            <div class="lcars-pass" data-lcars-pass aria-hidden="true">
+              <span data-lcars-pass-label></span>
+              <span class="lcars-arrows"><i></i><i></i><i></i></span>
+            </div>
 
-          <div class="draft-controls">
+            <div class="draft-timer">
+              <span class="draft-timer-seconds" data-bind="draft-timer">40</span>
+            </div>
+
+            <div class="lcars-gauge" data-lcars-gauge aria-hidden="true"></div>
+            <!-- Time-out banner: takes the drained gauge's place. -->
+            <p
+              class="lcars-banner"
+              data-lcars-banner="draft"
+              role="status"
+              hidden
+            ></p>
+
+            <div class="draft-controls">
+              <button
+                class="btn draft-timer-btn"
+                type="button"
+                data-action="toggle-draft-timer"
+              >
+                <span data-bind="draft-timer-label">Start</span>
+              </button>
+              <button
+                class="btn btn-accent draft-advance-btn"
+                type="button"
+                data-action="advance-draft"
+              >
+                <span data-bind="draft-advance-label">Next Pick</span>
+              </button>
+            </div>
+
             <button
-              class="btn draft-timer-btn"
+              class="link-btn draft-skip-btn"
               type="button"
-              data-action="toggle-draft-timer"
+              data-action="skip-draft"
             >
-              <span data-bind="draft-timer-label">Start</span>
-            </button>
-            <button
-              class="btn btn-accent draft-advance-btn"
-              type="button"
-              data-action="advance-draft"
-            >
-              <span data-bind="draft-advance-label">Next Pick</span>
+              Skip to tournament
             </button>
           </div>
 
-          <button
-            class="link-btn draft-skip-btn"
-            type="button"
-            data-action="skip-draft"
-          >
-            Skip to tournament
-          </button>
+          <div class="lcars-draft-data" aria-hidden="true">
+            <h3>Packs</h3>
+            <div class="lcars-packs" data-lcars-packs></div>
+            <h3>Picks</h3>
+            <div class="lcars-picks" data-lcars-picks></div>
+            <h3>Subspace telemetry</h3>
+            <div class="lcars-telemetry" data-lcars-telemetry></div>
+          </div>
         </section>
 
         <div id="tournament-screen" data-screen="tournament">
@@ -179,6 +214,12 @@
           </section>
         </div>
       </main>
+
+      <!-- Red-alert banner over the header, shown by theme.css under
+           <html data-lcars-alert> (set by the draft / tournament consoles). -->
+      <div class="lcars-redalert" data-lcars-redalert aria-hidden="true">
+        Red alert
+      </div>
 
       <div class="lcars-elbow lcars-elbow-bottom" aria-hidden="true"></div>
       <footer class="lcars-footer">

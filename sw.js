@@ -35,6 +35,7 @@ const PRECACHE = [
   "themes/default/theme.css",
   "themes/default/theme.js",
   "themes/index.js",
+  "themes/lcars/draft.js",
   "themes/lcars/fonts/Antonio-Bold.woff",
   "themes/lcars/fonts/Antonio-Bold.woff2",
   "themes/lcars/fonts/Antonio-Regular.woff",

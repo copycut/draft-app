@@ -440,38 +440,203 @@ h2 {
   animation: lcars-blink 1.2s steps(1) infinite;
 }
 
-/* Draft screen: readable inside the frame (the draft console restyles it). */
+/* Draft console (themes/lcars/draft.js): centre column (chips, pass
+   direction, countdown, gauge or time-out banner, pill pair, skip link)
+   and a right data column (pack / pick lights, telemetry). States come
+   from <html data-draft-timer> (paused, expired), <html data-draft-phase>
+   and <html data-lcars-alert="draft">. Vertical sizes use vh so the whole
+   console fits 1024×768 and 1133×744 without scrolling. */
 #draft-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(120px, 13vw, 160px);
+  gap: clamp(12px, 1.6vw, 18px);
+  align-items: stretch;
   border: none;
   border-radius: 0;
   padding: 0;
+  min-height: 0;
 }
 
-.draft-pack-pick {
-  font-size: clamp(24px, 2.6vw, 30px);
-  color: var(--lcars-peach);
+.lcars-draft-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.6vh, 14px);
 }
 
-.draft-phase-label {
-  font-size: clamp(20px, 2.2vw, 26px);
+.lcars-chips {
+  display: flex;
+  gap: var(--lcars-gap);
+}
+
+.lcars-chip {
+  padding: clamp(4px, 0.8vh, 8px) 18px;
+  font-size: clamp(22px, 2.3vw, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--lcars-ink);
+  background: var(--lcars-lilac);
+}
+
+.lcars-chip:first-child {
+  border-radius: 24px 0 0 24px;
+  background: var(--lcars-orange);
+}
+
+.lcars-chip:last-child {
+  border-radius: 0 24px 24px 0;
+  background: var(--lcars-peach);
+}
+
+.lcars-pass {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(22px, 2.3vw, 26px);
+  line-height: 1.2;
   color: var(--lcars-violet);
 }
 
+.lcars-arrows {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Three chevrons lighting up one after the other in the pass direction. */
+.lcars-arrows i {
+  width: 18px;
+  height: 18px;
+  border-left: 4px solid var(--lcars-violet);
+  border-bottom: 4px solid var(--lcars-violet);
+  opacity: 0.25;
+  animation: lcars-sweep 1.2s infinite;
+}
+
+.lcars-pass[data-dir="left"] .lcars-arrows i {
+  transform: rotate(45deg);
+}
+.lcars-pass[data-dir="left"] .lcars-arrows i:nth-child(1) {
+  animation-delay: 0.3s;
+}
+.lcars-pass[data-dir="left"] .lcars-arrows i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.lcars-pass[data-dir="right"] .lcars-arrows i {
+  transform: rotate(-135deg);
+}
+.lcars-pass[data-dir="right"] .lcars-arrows i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.lcars-pass[data-dir="right"] .lcars-arrows i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.lcars-pass:not([data-dir]) .lcars-arrows {
+  display: none;
+}
+
+.draft-timer {
+  line-height: 0;
+}
+
 .draft-timer-seconds {
-  font-size: clamp(150px, 28vh, 250px);
+  display: inline-block;
+  font-size: clamp(140px, 29vh, 250px);
   font-weight: 700;
   line-height: 0.9;
+  color: var(--lcars-orange);
+  text-shadow: 0 0 24px rgba(255, 156, 0, 0.25);
+}
+
+html[data-draft-timer="paused"] .draft-timer-seconds {
+  opacity: 0.55;
+  animation: lcars-blink 1.4s steps(1) infinite;
+}
+
+html[data-draft-timer="expired"] .draft-timer-seconds,
+html[data-lcars-alert="draft"] .draft-timer-seconds {
+  color: var(--lcars-red);
+  text-shadow: 0 0 24px rgba(255, 59, 48, 0.35);
+}
+
+html[data-lcars-alert="draft"] .draft-timer-seconds {
+  animation: lcars-pulse 0.5s ease-in-out infinite alternate;
+}
+
+/* Segmented gauge: lit segments = time left. */
+.lcars-gauge {
+  display: grid;
+  grid-template-columns: repeat(30, 1fr);
+  gap: 4px;
+  width: min(640px, 100%);
+  height: clamp(24px, 4vh, 34px);
+}
+
+.lcars-gauge b {
+  background: var(--lcars-orange);
+  border-radius: 2px;
+  transition:
+    background-color 0.2s,
+    opacity 0.2s;
+}
+
+.lcars-gauge b.off {
+  background: #2a1d0a;
+}
+
+.lcars-gauge b:first-child {
+  border-radius: 17px 2px 2px 17px;
+}
+
+.lcars-gauge b:last-child {
+  border-radius: 2px 17px 17px 2px;
+}
+
+html[data-lcars-alert="draft"] .lcars-gauge b:not(.off) {
+  background: var(--lcars-red);
+}
+
+/* Time-out banner: replaces the (drained) gauge while shown. */
+.lcars-banner {
+  margin: 0;
+  width: min(680px, 100%);
+  padding: clamp(4px, 0.8vh, 8px) 16px;
+  border-radius: 999px;
+  background: var(--lcars-red);
+  color: var(--lcars-ink);
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  animation: lcars-blink 0.6s steps(1) infinite;
+}
+
+.lcars-banner[hidden] {
+  display: none;
+}
+
+.lcars-gauge:has(+ .lcars-banner:not([hidden])) {
+  display: none;
 }
 
 .draft-controls {
   gap: var(--lcars-gap);
+  flex-wrap: nowrap;
 }
 
 .draft-timer-btn,
 .draft-advance-btn {
-  height: 64px;
-  padding: 0 34px;
-  font-size: 28px;
+  height: clamp(54px, 7.8vh, 64px);
+  min-width: 0;
+  padding: 0 clamp(24px, 3vw, 34px);
+  font-size: clamp(24px, 2.4vw, 28px);
+  white-space: nowrap;
+  letter-spacing: 0.05em;
 }
 
 .draft-timer-btn {
@@ -482,9 +647,142 @@ h2 {
   border-radius: 0 32px 32px 0;
 }
 
+.draft-timer-btn:active,
+.draft-advance-btn:active {
+  filter: brightness(1.4);
+}
+
 .draft-skip-btn {
   margin-top: 0;
+  padding: 2px 8px;
+  font-size: 18px;
   opacity: 0.8;
+}
+
+/* Right data column. */
+.lcars-draft-data {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.lcars-draft-data h3 {
+  margin: 0;
+  font-size: clamp(14px, 1.5vw, 18px);
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--lcars-violet);
+}
+
+.lcars-packs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--lcars-gap);
+}
+
+.lcars-packs i {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2b2233;
+  color: #6b5a7a;
+  font-size: 18px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.lcars-packs i.done {
+  background: var(--lcars-violet);
+  color: var(--lcars-ink);
+}
+
+.lcars-packs i.now {
+  background: var(--lcars-orange);
+  color: var(--lcars-ink);
+  animation: lcars-blink 1s steps(1) infinite;
+}
+
+.lcars-picks {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.lcars-picks i {
+  height: 12px;
+  background: #2b2233;
+}
+
+.lcars-picks i.done {
+  background: var(--lcars-peach);
+}
+
+.lcars-picks i.now {
+  background: var(--lcars-orange);
+}
+
+.lcars-telemetry {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--lcars-peach);
+  font-variant-numeric: tabular-nums;
+}
+
+.lcars-telemetry > div {
+  animation: lcars-scroll 9s linear infinite;
+}
+
+.lcars-telemetry span {
+  display: block;
+  white-space: nowrap;
+}
+
+.lcars-telemetry span:nth-child(3n) {
+  color: var(--lcars-lilac);
+}
+
+.lcars-telemetry span:nth-child(5n) {
+  color: var(--lcars-orange);
+}
+
+/* "RED ALERT" over the left of the header while <html data-lcars-alert>. */
+.lcars-redalert {
+  grid-area: 1 / 2;
+  align-self: start;
+  justify-self: start;
+  z-index: 1;
+  margin-top: clamp(14px, 3vh, 26px);
+  padding-left: 8px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(24px, 2.6vw, 30px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lcars-red);
+  pointer-events: none;
+  animation: lcars-blink 0.5s steps(1) infinite;
+}
+
+.lcars-redalert::before,
+.lcars-redalert::after {
+  content: "";
+  width: clamp(48px, 7vw, 80px);
+  height: 14px;
+  border-radius: 7px;
+  background: var(--lcars-red);
+}
+
+:root[data-lcars-alert] .lcars-redalert {
+  display: flex;
 }
 
 /* Tournament screen: readable inside the frame (the tournament console
@@ -611,9 +909,44 @@ th {
   }
 }
 
+@keyframes lcars-sweep {
+  0% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes lcars-scroll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes lcars-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.04);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lcars-frame,
   .lcars-frame * {
     animation: none !important;
+  }
+
+  /* Without the sweep, the chevrons stay lit. */
+  .lcars-arrows i {
+    opacity: 1;
   }
 }
