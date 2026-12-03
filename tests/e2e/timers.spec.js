@@ -236,3 +236,23 @@ test("LCARS plays a different hail on each timer expiry", async ({ page }) => {
   expect(hails).toHaveLength(2);
   expect(hails[0]).not.toBe(hails[1]);
 });
+
+test("the sound bar goes when the timer stops before anyone taps", async ({
+  page,
+}) => {
+  await page.clock.install({ time: 1_700_000_000_000 });
+  await openApp(page);
+  await chooseCount(page, 8);
+  await skipDraft(page);
+  await addPlayers(page, 8);
+  await generateRound(page);
+  await page.locator(S.roundTimerBtn).click();
+  await page.reload();
+  await page.locator(S.appReady).waitFor({ state: "attached" });
+  await expect(page.locator(S.soundBar)).toBeVisible();
+
+  // The round runs out with nobody touching the iPad: nothing left to ring.
+  // fastForward jumps (runFor would draw every LCARS starfield frame).
+  await page.clock.fastForward(50 * 60 * 1000 + 1000);
+  await expect(page.locator(S.soundBar)).toHaveCount(0);
+});

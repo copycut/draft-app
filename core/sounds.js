@@ -107,18 +107,37 @@ const CLICK_LIKE = new Set(["click", "keydown"]);
 // failed unlock is retried on the next tap. With `prompt` (a timer is
 // already running), a "Tap to enable sound" bar asks for that gesture; it
 // goes on the first real gesture, without waiting for the audio to answer.
+// The returned setPrompt(on) keeps the bar in step with the timers: it
+// hides when no timer runs any more, and comes back if one starts again
+// before anyone has tapped.
 export function unlockOnGesture(sounds, { prompt = false } = {}) {
   let bar = null;
+  let done = false; // a real gesture happened, or a sound is unlocked
+
+  function showBar() {
+    if (bar || done) return;
+    bar = document.createElement("button");
+    bar.type = "button";
+    bar.className = "sound-bar";
+    bar.textContent = "Tap to enable sound";
+    document.body.append(bar);
+  }
 
   function removeBar() {
     bar?.remove();
     bar = null;
   }
 
+  function setPrompt(on) {
+    if (on) showBar();
+    else removeBar();
+  }
+
   function onGesture(event) {
     const activation = globalThis.navigator?.userActivation;
     const real = activation ? activation.isActive : CLICK_LIKE.has(event.type);
     if (!real) return;
+    done = true;
     sounds.unlock();
     removeBar();
   }
@@ -127,18 +146,15 @@ export function unlockOnGesture(sounds, { prompt = false } = {}) {
     document.addEventListener(type, onGesture, true);
   }
 
-  if (prompt) {
-    bar = document.createElement("button");
-    bar.type = "button";
-    bar.className = "sound-bar";
-    bar.textContent = "Tap to enable sound";
-    document.body.append(bar);
-  }
+  setPrompt(prompt);
 
   sounds.onUnlocked(() => {
     for (const type of GESTURE_EVENTS) {
       document.removeEventListener(type, onGesture, true);
     }
+    done = true;
     removeBar();
   });
+
+  return { setPrompt };
 }

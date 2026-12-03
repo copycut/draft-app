@@ -115,12 +115,25 @@ const ticker = createTicker({
   },
   onExpire(name) {
     saveState(state);
+    soundGate?.setPrompt(anyTimerRunning());
     if (name === "draft") renderDraftTimerButton();
     else renderRoundTimerButton();
     events.emit("timer:expired", { timer: name });
   },
 });
-const syncTicker = ticker.sync;
+// The "Tap to enable sound" bar, set up in boot().
+let soundGate = null;
+
+function anyTimerRunning() {
+  return timerRunning(state.draftTimer) || timerRunning(state.roundTimer);
+}
+
+// Every timer change goes through here: the ticker follows the timers, and
+// so does the sound bar.
+function syncTicker() {
+  ticker.sync();
+  soundGate?.setPrompt(anyTimerRunning());
+}
 
 // ---- Rendering ----
 
@@ -581,7 +594,5 @@ export function boot(theme) {
   syncTicker(); // resumes a round timer that was running before a reload
   // A timer still running after a reload (theme switch, update) would ring
   // silently on iOS until someone taps: ask for that tap.
-  unlockOnGesture(sounds, {
-    prompt: timerRunning(state.draftTimer) || timerRunning(state.roundTimer),
-  });
+  soundGate = unlockOnGesture(sounds, { prompt: anyTimerRunning() });
 }
