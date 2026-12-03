@@ -483,6 +483,127 @@ h2 {
   padding-top: 6px;
 }
 
+/* Warp cores: two glowing columns flanking the choices. Rings of light
+   travel up the chamber and the core breathes; opacity / transform only,
+   all off under reduced motion (the frame-wide rule). */
+#player-count-screen {
+  position: relative;
+  overflow: hidden;
+}
+#player-count-screen > :not(.lcars-warp) {
+  position: relative;
+  z-index: 1;
+}
+
+.lcars-warp {
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  width: clamp(44px, 5vw, 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  opacity: 0.8;
+}
+.lcars-warp-left {
+  left: clamp(8px, 2vw, 28px);
+}
+.lcars-warp-right {
+  right: clamp(8px, 2vw, 28px);
+}
+
+.lcars-warp-core {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 26px,
+      rgba(0, 0, 0, 0.55) 26px 30px
+    ),
+    linear-gradient(90deg, #0b1a3a, #3d7bd9 30%, #bfe3ff 50%, #3d7bd9 70%, #0b1a3a);
+  box-shadow: 0 0 18px rgba(90, 170, 255, 0.45);
+}
+
+/* Breathing glow: a brighter copy of the core fading in and out. */
+.lcars-warp-core::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  background: radial-gradient(closest-side, rgba(200, 235, 255, 0.9), rgba(90, 170, 255, 0) 100%);
+  opacity: 0.2;
+  animation: lcars-warp-breathe 2.4s ease-in-out infinite;
+}
+.lcars-warp-right .lcars-warp-core::before {
+  animation-delay: -1.2s;
+}
+
+/* Rings of plasma travelling along the chamber. Each <i> is an invisible
+   full-height track with the ring drawn at its foot (::before); moving the
+   track by translateY(-100%) carries the ring exactly the core's length
+   at any screen size. */
+.lcars-warp-core i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  right: -40%;
+  opacity: 0;
+  animation: lcars-warp-ring 3s linear infinite;
+}
+.lcars-warp-core i::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  border: 3px solid #bfe3ff;
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(150, 210, 255, 0.8);
+}
+.lcars-warp-core i:nth-child(2) { animation-delay: -0.6s; }
+.lcars-warp-core i:nth-child(3) { animation-delay: -1.2s; }
+.lcars-warp-core i:nth-child(4) { animation-delay: -1.8s; }
+.lcars-warp-core i:nth-child(5) { animation-delay: -2.4s; }
+/* The right core runs the other way: matter meets antimatter. */
+.lcars-warp-right .lcars-warp-core i {
+  animation-direction: reverse;
+}
+
+@keyframes lcars-warp-breathe {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.8; }
+}
+@keyframes lcars-warp-ring {
+  0% { transform: translateY(0) scaleX(0.7); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: 0.9; }
+  100% { transform: translateY(calc(-100% + 16px)) scaleX(1); opacity: 0; }
+}
+
+.lcars-warp-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  font-size: clamp(11px, 1.1vw, 14px);
+  letter-spacing: 0.12em;
+  color: var(--lcars-violet);
+  opacity: 0.8;
+}
+
+/* Narrow / portrait: no room beside the buttons. */
+@media (max-width: 900px) {
+  .lcars-warp {
+    display: none;
+  }
+}
+
 .lcars-awaiting {
   margin: 0;
   font-size: clamp(16px, 1.8vw, 22px);
