@@ -47,6 +47,14 @@
   --lcars-ink: #000000;
   --lcars-well: #1d1726; /* dark cell behind data */
 
+  /* Deck colours (colour band; reused by the registration view). */
+  --lcars-mana-w: #f8e7b9;
+  --lcars-mana-u: #5aa9e6;
+  --lcars-mana-b: #9a8aa8;
+  --lcars-mana-r: #f0614a;
+  --lcars-mana-g: #3fbf73;
+  --lcars-mana-none: #3a3340;
+
   --frame: var(--lcars-orange);
   --frame2: var(--lcars-lilac);
   --frame-accent: var(--lcars-violet); /* footer pills, bar end cap */
@@ -1041,9 +1049,24 @@ html[data-lcars-alert="round"] .lcars-round-gauge b:not(.off) {
   background: var(--lcars-lilac);
 }
 
-/* Tournament over: the winner's block glows. */
+.lcars-step-block {
+  position: relative;
+}
+
+/* Tournament over: the winner's block glows (static glow, plus a stronger
+   one on ::after fading in and out: opacity only). */
 html[data-ended] [data-lcars-winner] .lcars-step-block {
   box-shadow: 0 0 18px var(--lcars-gold);
+}
+
+html[data-ended] [data-lcars-winner] .lcars-step-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 32px var(--lcars-gold);
+  opacity: 0;
+  pointer-events: none;
   animation: lcars-glow 1s ease-in-out infinite alternate;
 }
 
@@ -1159,23 +1182,23 @@ tr.dropped td:first-child {
 }
 
 .lcars-band .W {
-  background: #f8f2d8;
+  background: var(--lcars-mana-w);
 }
 .lcars-band .U {
-  background: #4ea3ff;
+  background: var(--lcars-mana-u);
 }
 .lcars-band .B {
-  background: #7a6a8a;
+  background: var(--lcars-mana-b);
 }
 .lcars-band .R {
-  background: #ff5a3c;
+  background: var(--lcars-mana-r);
 }
 .lcars-band .G {
-  background: #36c46b;
+  background: var(--lcars-mana-g);
 }
 .lcars-band .none {
   width: 14px;
-  background: #777;
+  background: var(--lcars-mana-none);
 }
 
 /* Match log: round tab, player, VS / DRAW, player, then Draw (open
@@ -1323,10 +1346,18 @@ tr.dropped td:first-child {
   font-weight: 400;
 }
 
-/* Waiting for a result: dashed outline fading in and out. */
-.match-entry.pending .lcars-p {
-  outline: 2px dashed var(--lcars-lilac);
-  outline-offset: -4px;
+.match-log .lcars-p {
+  position: relative;
+}
+
+/* Waiting for a result: a dashed outline on ::after (out of the layout,
+   no taps), fading in and out (opacity only). */
+.match-entry.pending .lcars-p::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 2px dashed var(--lcars-lilac);
+  pointer-events: none;
   animation: lcars-breathe 2s ease-in-out infinite;
 }
 
@@ -1444,13 +1475,13 @@ tr.dropped td:first-child {
 
 @keyframes lcars-breathe {
   50% {
-    outline-color: transparent;
+    opacity: 0;
   }
 }
 
 @keyframes lcars-glow {
   to {
-    box-shadow: 0 0 32px var(--lcars-gold);
+    opacity: 1;
   }
 }
 
@@ -1465,7 +1496,9 @@ tr.dropped td:first-child {
 
 @media (prefers-reduced-motion: reduce) {
   .lcars-frame,
-  .lcars-frame * {
+  .lcars-frame *,
+  .lcars-frame *::before,
+  .lcars-frame *::after {
     animation: none !important;
   }
 
