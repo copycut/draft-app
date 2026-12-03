@@ -60,6 +60,13 @@ export const S = {
   // Test-only page with just the required hooks (tests/fixtures).
   minimalPage: "tests/fixtures/minimal.html",
   unknownAction: '[data-action="not-a-core-action"]',
+  // LCARS console frame (lcars.html only; lcars-*.spec.js).
+  lcarsFrame: "[data-lcars-frame]",
+  lcarsTitle: "[data-lcars-title]",
+  lcarsReadout: "[data-lcars-readout]",
+  lcarsPanel: "[data-lcars-side] [data-lcars-panel]",
+  lcarsCurrentPanel: "[data-lcars-side] [data-lcars-panel][data-lcars-current]",
+  starfield: "#lcars-starfield",
 };
 
 // Column index of "Points" in a players-table row.

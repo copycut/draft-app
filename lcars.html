@@ -8,144 +8,191 @@
     <link rel="stylesheet" href="themes/lcars/theme.css" />
   </head>
   <body>
-    <canvas id="lcars-starfield" hidden></canvas>
-
-    <section
-      id="player-count-screen"
-      class="player-count-screen"
-      data-screen="select"
-    >
-      <a class="change-theme" href="index.html?choose">Change theme</a>
-      <p class="player-count-title">How many players?</p>
-      <div class="player-count-options">
-        <button
-          class="btn btn-accent player-count-btn"
-          type="button"
-          data-action="select-count"
-          data-count="4"
-        >
-          4 Players
-          <span class="player-count-hint">2 cards/pick</span>
-        </button>
-        <button
-          class="btn btn-accent player-count-btn"
-          type="button"
-          data-action="select-count"
-          data-count="8"
-        >
-          8 Players
-          <span class="player-count-hint">1 card/pick</span>
-        </button>
-        <button
-          class="btn btn-accent player-count-btn"
-          type="button"
-          data-action="open-custom-count"
-        >
-          Custom
-          <span class="player-count-hint">2-12 players</span>
-        </button>
-      </div>
-    </section>
-
-    <section id="draft-screen" class="draft-screen" data-screen="draft">
-      <div class="draft-progress">
-        <p class="draft-pack-pick" data-bind="draft-pack-pick">
-          Pack 1 · Pick 1 / 14
-        </p>
-        <p class="draft-phase-label" data-bind="draft-phase-label">
-          Pass to your left ←
-        </p>
-      </div>
-
-      <div class="draft-timer">
-        <span class="draft-timer-seconds" data-bind="draft-timer">40</span>
-      </div>
-
-      <div class="draft-controls">
-        <button
-          class="btn draft-timer-btn"
-          type="button"
-          data-action="toggle-draft-timer"
-        >
-          <span data-bind="draft-timer-label">Start</span>
-        </button>
-        <button
-          class="btn btn-accent draft-advance-btn"
-          type="button"
-          data-action="advance-draft"
-        >
-          <span data-bind="draft-advance-label">Next Pick</span>
-        </button>
-      </div>
-
-      <button
-        class="link-btn draft-skip-btn"
-        type="button"
-        data-action="skip-draft"
-      >
-        Skip to tournament
-      </button>
-    </section>
-
-    <div id="tournament-screen" data-screen="tournament">
-      <section class="standings" data-visible="has-standings">
-        <h2 class="tournament-title">
-          <span>Top 3</span>
-          <span class="tournament-date" data-bind="tournament-date"></span>
-        </h2>
-        <div class="podium" data-slot="podium"></div>
-      </section>
-
-      <section class="pairing-controls" data-visible="not-ended">
-        <button
-          class="btn btn-accent"
-          type="button"
-          data-action="generate-round"
-          disabled
-        >
-          Next round pairings
-        </button>
-        <div class="round-timer">
-          <span class="round-timer-seconds" data-bind="round-timer">50:00</span>
-          <button
-            class="btn round-timer-btn"
-            type="button"
-            data-action="toggle-round-timer"
-          >
-            <span data-bind="round-timer-label">Start</span>
-          </button>
+    <!--
+      LCARS console frame. The grid ([data-lcars-frame]) holds:
+        - two elbows (top-left, bottom-left) and decorative bar rows,
+        - the header: readout [data-lcars-readout] + title [data-lcars-title],
+        - the side column [data-lcars-side] of five [data-lcars-panel]s,
+        - the console area [data-lcars-console] with the core screens
+          (body [data-screen] sections, shown/hidden by the core),
+        - the footer: "Change theme" and the core clear-data action.
+      themes/lcars/frame.js fills the title, readout and panel labels per
+      screen; theme.css colours the frame from <html data-screen> and
+      <html data-lcars-alert>. Every core hook (data-screen, data-bind,
+      data-action, data-slot, data-visible, data-form) stays as on
+      default.html; theme-only hooks are data-lcars-*.
+    -->
+    <div class="lcars-frame" data-lcars-frame>
+      <div class="lcars-elbow lcars-elbow-top" aria-hidden="true"></div>
+      <header class="lcars-header">
+        <div class="lcars-heading">
+          <span class="lcars-readout" data-lcars-readout></span>
+          <h1 class="lcars-title" data-lcars-title>MTG Draft Night</h1>
         </div>
-        <p class="hint" data-bind="pairing-hint">
-          Add exactly 4 or 8 players to start.
-        </p>
-        <button
-          class="btn btn-outline btn-danger"
-          type="button"
-          data-action="end-tournament"
-          disabled
+        <div class="lcars-bars" aria-hidden="true">
+          <span class="lcars-bar lcars-bar-1"></span>
+          <span class="lcars-bar lcars-bar-2"></span>
+          <span class="lcars-bar lcars-bar-3"></span>
+          <span class="lcars-bar lcars-bar-4"></span>
+          <span class="lcars-bar lcars-bar-5"></span>
+        </div>
+      </header>
+
+      <div class="lcars-side" data-lcars-side aria-hidden="true">
+        <div class="lcars-panel" data-lcars-panel="1"></div>
+        <div class="lcars-panel" data-lcars-panel="2"></div>
+        <div class="lcars-panel" data-lcars-panel="3"></div>
+        <div class="lcars-panel" data-lcars-panel="4"></div>
+        <div class="lcars-panel" data-lcars-panel="5"></div>
+      </div>
+
+      <main class="lcars-console" data-lcars-console>
+        <section
+          id="player-count-screen"
+          class="player-count-screen"
+          data-screen="select"
         >
-          End tournament
-        </button>
-      </section>
+          <p class="player-count-title">How many players?</p>
+          <div class="player-count-options">
+            <button
+              class="btn btn-accent player-count-btn"
+              type="button"
+              data-action="select-count"
+              data-count="4"
+            >
+              4 Players
+              <span class="player-count-hint">2 cards/pick</span>
+            </button>
+            <button
+              class="btn btn-accent player-count-btn"
+              type="button"
+              data-action="select-count"
+              data-count="8"
+            >
+              8 Players
+              <span class="player-count-hint">1 card/pick</span>
+            </button>
+            <button
+              class="btn btn-accent player-count-btn"
+              type="button"
+              data-action="open-custom-count"
+            >
+              Custom
+              <span class="player-count-hint">2-12 players</span>
+            </button>
+          </div>
+          <p class="lcars-awaiting" data-lcars-awaiting>Awaiting input…</p>
+        </section>
 
-      <section class="match-log-section" data-visible="has-match-log">
-        <h2>Match log</h2>
-        <ol class="match-log" data-slot="match-log"></ol>
-      </section>
+        <section id="draft-screen" class="draft-screen" data-screen="draft">
+          <div class="draft-progress">
+            <p class="draft-pack-pick" data-bind="draft-pack-pick">
+              Pack 1 · Pick 1 / 14
+            </p>
+            <p class="draft-phase-label" data-bind="draft-phase-label">
+              Pass to your left ←
+            </p>
+          </div>
 
-      <section class="players-section">
-        <h2>Players</h2>
+          <div class="draft-timer">
+            <span class="draft-timer-seconds" data-bind="draft-timer">40</span>
+          </div>
 
-        <div data-slot="add-player-form" data-visible="roster-open"></div>
+          <div class="draft-controls">
+            <button
+              class="btn draft-timer-btn"
+              type="button"
+              data-action="toggle-draft-timer"
+            >
+              <span data-bind="draft-timer-label">Start</span>
+            </button>
+            <button
+              class="btn btn-accent draft-advance-btn"
+              type="button"
+              data-action="advance-draft"
+            >
+              <span data-bind="draft-advance-label">Next Pick</span>
+            </button>
+          </div>
 
-        <div class="table-wrap" data-slot="players-table"></div>
-      </section>
+          <button
+            class="link-btn draft-skip-btn"
+            type="button"
+            data-action="skip-draft"
+          >
+            Skip to tournament
+          </button>
+        </section>
 
-      <footer class="app-footer">
-        <button class="link-btn" type="button" data-action="clear-data">
+        <div id="tournament-screen" data-screen="tournament">
+          <section class="standings" data-visible="has-standings">
+            <h2 class="tournament-title">
+              <span>Top 3</span>
+              <span class="tournament-date" data-bind="tournament-date"></span>
+            </h2>
+            <div class="podium" data-slot="podium"></div>
+          </section>
+
+          <section class="pairing-controls" data-visible="not-ended">
+            <button
+              class="btn btn-accent"
+              type="button"
+              data-action="generate-round"
+              disabled
+            >
+              Next round pairings
+            </button>
+            <div class="round-timer">
+              <span class="round-timer-seconds" data-bind="round-timer">50:00</span>
+              <button
+                class="btn round-timer-btn"
+                type="button"
+                data-action="toggle-round-timer"
+              >
+                <span data-bind="round-timer-label">Start</span>
+              </button>
+            </div>
+            <p class="hint" data-bind="pairing-hint">
+              Add exactly 4 or 8 players to start.
+            </p>
+            <button
+              class="btn btn-outline btn-danger"
+              type="button"
+              data-action="end-tournament"
+              disabled
+            >
+              End tournament
+            </button>
+          </section>
+
+          <section class="match-log-section" data-visible="has-match-log">
+            <h2>Match log</h2>
+            <ol class="match-log" data-slot="match-log"></ol>
+          </section>
+
+          <section class="players-section">
+            <h2>Players</h2>
+
+            <div data-slot="add-player-form" data-visible="roster-open"></div>
+
+            <div class="table-wrap" data-slot="players-table"></div>
+          </section>
+        </div>
+      </main>
+
+      <div class="lcars-elbow lcars-elbow-bottom" aria-hidden="true"></div>
+      <footer class="lcars-footer">
+        <span class="lcars-bar lcars-bar-1" aria-hidden="true"></span>
+        <span class="lcars-bar lcars-bar-2" aria-hidden="true"></span>
+        <a class="lcars-pill" href="index.html?choose">Change theme</a>
+        <span class="lcars-bar lcars-bar-3" aria-hidden="true"></span>
+        <button
+          class="lcars-pill lcars-pill-end"
+          type="button"
+          data-action="clear-data"
+        >
           Clear data
         </button>
-        <a class="link-btn" href="index.html?choose">Change theme</a>
       </footer>
     </div>
 

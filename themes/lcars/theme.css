@@ -1,5 +1,20 @@
-/* LCARS theme (Star Trek Classic palette). Loaded after core/base.css,
-   which holds the shared structure and the default look. */
+/* LCARS console theme. Loaded after core/base.css (shared structure and
+   the default look) by lcars.html only, so selectors need no theme prefix.
+
+   Sections:
+     1. Fonts and palette (core variables, frame colours)
+     2. Page and frame (grid, elbows, header, side panels, footer)
+     3. Console area and core screens (select, draft, tournament)
+     4. Core overlays (modals, update bar, sound bar)
+     5. Motion
+
+   Frame colours: --frame / --frame2 (and --frame-accent for the pills)
+   follow <html data-screen> (orange for select/draft, violet for the
+   tournament) and turn red under <html data-lcars-alert> (set by the
+   draft / tournament consoles). */
+
+/* ---- 1. Fonts and palette ---- */
+
 @font-face {
   font-family: "Antonio";
   src:
@@ -20,91 +35,585 @@
   font-display: swap;
 }
 
-:root[data-theme="lcars"] {
-  --color-bg: #000000;
-  --color-surface: #0d0d10;
-  --color-surface-raised: #1a1a1f;
-  --color-border: #baa4e5;
-  --color-text: #ffffff;
-  --color-text-dim: #baa4e5;
-  --color-accent: #eb943a;
-  --color-accent-text: #000000;
-  --color-danger: #cf4f4f;
-  --color-danger-text: #000000;
-  --color-gold: #edb378;
-  --color-silver: #89f;
-  --color-bronze: #d29b7f;
+:root {
+  --lcars-bg: #000000;
+  --lcars-orange: #ff9c00;
+  --lcars-peach: #ffcc99;
+  --lcars-lilac: #cc99cc;
+  --lcars-violet: #9999ff;
+  --lcars-red: #ff3b30;
+  --lcars-red2: #ff6b5e;
+  --lcars-gold: #ffcc33;
+  --lcars-ink: #000000;
+  --lcars-well: #1d1726; /* dark cell behind data */
 
-  --radius: 0 26px 0 26px;
+  --frame: var(--lcars-orange);
+  --frame2: var(--lcars-lilac);
+  --frame-accent: var(--lcars-violet); /* footer pills, bar end cap */
+
+  /* Core variables (core/base.css) */
+  --color-bg: var(--lcars-bg);
+  --color-surface: var(--lcars-bg);
+  --color-surface-raised: var(--lcars-well);
+  --color-border: var(--lcars-lilac);
+  --color-text: var(--lcars-peach);
+  --color-text-dim: var(--lcars-lilac);
+  --color-accent: var(--lcars-orange);
+  --color-accent-text: var(--lcars-ink);
+  --color-danger: var(--lcars-red);
+  --color-danger-text: var(--lcars-ink);
+  --color-gold: var(--lcars-gold);
+  --color-silver: var(--lcars-violet);
+  --color-bronze: #d4a373;
+
+  --radius: 18px;
   --font-body: "Antonio", "Arial Narrow", sans-serif;
 
-  background: var(--color-bg);
+  /* Frame geometry (fluid between the 1024×768 and 1180×820 iPads) */
+  --lcars-gap: 6px;
+  --lcars-side-w: clamp(118px, 14vw, 168px);
+  --lcars-notch: clamp(28px, 3.4vw, 40px); /* elbow inner cut, side inset */
+  --lcars-bar: 22px;
+
+  background: var(--lcars-bg);
 }
 
-[data-theme="lcars"] body {
-  background: transparent;
+:root[data-screen="tournament"] {
+  --frame: var(--lcars-violet);
+  --frame-accent: var(--lcars-orange);
 }
 
-[data-theme="lcars"] body::before,
-[data-theme="lcars"] body::after {
+:root[data-lcars-alert] {
+  --frame: var(--lcars-red);
+  --frame2: var(--lcars-red2);
+}
+
+/* ---- 2. Page and frame ---- */
+
+body {
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--lcars-bg);
+  text-transform: uppercase; /* display only: names are saved as typed */
+  letter-spacing: 0.04em;
+}
+
+body::before,
+body::after {
   display: none;
 }
 
-#lcars-starfield {
-  position: fixed;
-  inset: 0;
-  z-index: -3;
-  display: none;
-  pointer-events: none;
+button,
+input {
+  font-family: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit; /* the UA sheet resets it on controls */
 }
 
-[data-theme="lcars"] #lcars-starfield {
-  display: block;
+.lcars-frame {
+  height: 100%;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: var(--lcars-side-w) minmax(0, 1fr);
+  grid-template-rows:
+    clamp(84px, 13.5vh, 112px) minmax(0, 1fr)
+    clamp(56px, 9vh, 76px);
+  gap: var(--lcars-gap);
 }
 
-[data-theme="lcars"] .btn,
-[data-theme="lcars"] button,
-[data-theme="lcars"] .link-btn,
-[data-theme="lcars"] .change-theme {
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+.lcars-elbow {
+  position: relative;
+  background: var(--frame);
 }
 
-[data-theme="lcars"] .btn {
-  border: none;
+.lcars-elbow::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: var(--lcars-notch);
+  height: 36px;
+  background: var(--lcars-bg);
+}
+
+.lcars-elbow-top {
+  grid-area: 1 / 1;
+  border-top-left-radius: 70px;
+}
+
+.lcars-elbow-top::after {
+  bottom: 0;
+  border-top-left-radius: 30px;
+}
+
+.lcars-elbow-bottom {
+  grid-area: 3 / 1;
+  border-bottom-left-radius: 70px;
+}
+
+.lcars-elbow-bottom::after {
+  top: 0;
+  border-bottom-left-radius: 30px;
+}
+
+/* Header: readout + title, then a row of bars level with the elbow. */
+.lcars-header {
+  grid-area: 1 / 2;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 36px;
+}
+
+.lcars-heading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  min-width: 0;
+  padding-right: 8px;
+}
+
+.lcars-title {
+  margin: 0;
+  font-size: clamp(32px, 3.8vw, 44px);
   font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--frame);
 }
 
-[data-theme="lcars"] .btn-outline {
-  border: 2px solid var(--color-border);
+.lcars-readout {
+  font-size: clamp(15px, 1.6vw, 18px);
+  color: var(--lcars-lilac);
+  white-space: nowrap;
 }
 
-[data-theme="lcars"] .change-theme {
-  border: none;
+.lcars-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--lcars-gap);
+}
+
+.lcars-bar {
+  height: var(--lcars-bar);
+  background: var(--frame);
+}
+
+.lcars-bars .lcars-bar-1 {
+  flex: 3;
+}
+.lcars-bars .lcars-bar-2 {
+  flex: 1;
+  background: var(--frame2);
+}
+.lcars-bars .lcars-bar-3 {
+  flex: 0 0 70px;
+  background: var(--lcars-peach);
+}
+.lcars-bars .lcars-bar-4 {
+  flex: 2;
+}
+.lcars-bars .lcars-bar-5 {
+  flex: 0 0 26px;
+  border-radius: 0 13px 13px 0;
+  background: var(--frame-accent);
+}
+
+/* Side column: five labelled panels; the current screen's panel is taller
+   and blinks slowly. */
+.lcars-side {
+  grid-area: 2 / 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lcars-gap);
+  padding-right: var(--lcars-notch);
+}
+
+.lcars-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 6px 8px;
+  color: var(--lcars-ink);
+  font-size: clamp(13px, 1.45vw, 18px);
+  letter-spacing: 0.02em;
   font-weight: 700;
-  background: var(--color-accent);
-  color: var(--color-accent-text);
+  line-height: 1.1;
+  text-align: right;
 }
 
-[data-theme="lcars"] h2 {
+.lcars-panel:nth-child(1) {
+  background: var(--lcars-orange);
+}
+.lcars-panel:nth-child(2) {
+  background: var(--lcars-peach);
+}
+.lcars-panel:nth-child(3),
+.lcars-panel:nth-child(5) {
+  background: var(--frame2);
+}
+.lcars-panel:nth-child(4) {
+  background: var(--lcars-violet);
+}
+
+.lcars-panel[data-lcars-current] {
+  flex: 2.2;
+  background: var(--frame2);
+  animation: lcars-blink 1.6s steps(1) infinite;
+}
+
+/* Footer: bars and the two pills (Change theme, core Clear data). */
+.lcars-footer {
+  grid-area: 3 / 2;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lcars-gap);
+}
+
+.lcars-footer .lcars-bar-1 {
+  flex: 1;
+}
+.lcars-footer .lcars-bar-2 {
+  flex: 0 0 clamp(60px, 10vw, 120px);
+  background: var(--lcars-peach);
+}
+.lcars-footer .lcars-bar-3 {
+  flex: 2;
+  background: var(--frame2);
+}
+
+.lcars-pill {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: 20px;
+  background: var(--frame-accent);
+  color: var(--lcars-ink);
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lcars-pill-end {
+  border-radius: 0 20px 20px 0;
+}
+
+.lcars-pill:active {
+  filter: brightness(1.3);
+}
+
+/* ---- 3. Console area and core screens ---- */
+
+.lcars-console {
+  grid-area: 2 / 2;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 6px 8px 20px;
+}
+
+section {
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.5rem 0;
+}
+
+h2 {
   display: inline-block;
-  background: var(--color-accent);
-  color: var(--color-accent-text);
+  background: var(--lcars-orange);
+  color: var(--lcars-ink);
   opacity: 1;
-  padding: 0.25rem 1.25rem 0.25rem 1.5rem;
-  border-radius: 999px 0 999px 0;
+  margin-bottom: 0.5rem;
+  padding: 0.2rem 1.25rem 0.2rem 1.5rem;
+  border-radius: 999px 0 0 999px;
 }
 
-[data-theme="lcars"] #draft-screen {
-  border-radius: 0 40px 0 40px;
+.btn {
+  border: none;
+  border-radius: 999px;
+  background: var(--lcars-lilac);
+  color: var(--lcars-ink);
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
-[data-theme="lcars"] .pairing-controls {
-  border-radius: 0 40px 0 40px;
+.btn-accent {
+  background: var(--lcars-orange);
 }
 
-/* Was in the same stylesheet before the LCARS rules moved here and won by
-   source order: keep the danger color of outlined danger buttons. */
-[data-theme="lcars"] .btn-outline.btn-danger {
-  border-color: var(--color-danger);
+.btn-danger {
+  background: var(--lcars-red);
+}
+
+.btn-outline {
+  background: none;
+  color: var(--lcars-lilac);
+  border: 3px solid var(--lcars-lilac);
+}
+
+/* Keep the danger colour of outlined danger buttons (base.css order). */
+.btn-outline.btn-danger {
+  color: var(--lcars-red);
+  border-color: var(--lcars-red);
+}
+
+.link-btn {
+  color: var(--lcars-lilac);
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+/* Player-count screen: "HOW MANY PLAYERS?", the three choices as one
+   joined button block, and a blinking "AWAITING INPUT…" readout. */
+#player-count-screen {
+  gap: clamp(16px, 3vh, 28px);
+  padding: 0;
+}
+
+.player-count-title {
+  font-size: clamp(40px, 5vw, 60px);
+  color: var(--lcars-peach);
+}
+
+.player-count-options {
+  flex-wrap: nowrap;
+  gap: var(--lcars-gap);
+}
+
+.player-count-btn {
+  width: clamp(170px, 21vw, 260px);
+  height: clamp(150px, 26vh, 210px);
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 16px 20px;
+  border-radius: 0;
+  font-size: clamp(30px, 3.6vw, 44px);
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.player-count-btn:nth-child(1) {
+  padding-left: clamp(36px, 4vw, 48px);
+  border-radius: 90px 0 0 90px;
+  background: var(--lcars-orange);
+}
+.player-count-btn:nth-child(2) {
+  background: var(--lcars-peach);
+}
+.player-count-btn:nth-child(3) {
+  border-radius: 0 90px 90px 0;
+  background: var(--lcars-lilac);
+}
+
+.player-count-btn:active {
+  filter: brightness(1.3);
+}
+
+.player-count-hint {
+  font-size: clamp(14px, 1.6vw, 20px);
+  font-weight: 700;
+  padding-top: 6px;
+}
+
+.lcars-awaiting {
+  margin: 0;
+  font-size: clamp(16px, 1.8vw, 22px);
+  color: var(--lcars-violet);
+  animation: lcars-blink 1.2s steps(1) infinite;
+}
+
+/* Draft screen: readable inside the frame (the draft console restyles it). */
+#draft-screen {
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.draft-pack-pick {
+  font-size: clamp(24px, 2.6vw, 30px);
+  color: var(--lcars-peach);
+}
+
+.draft-phase-label {
+  font-size: clamp(20px, 2.2vw, 26px);
+  color: var(--lcars-violet);
+}
+
+.draft-timer-seconds {
+  font-size: clamp(150px, 28vh, 250px);
+  font-weight: 700;
+  line-height: 0.9;
+}
+
+.draft-controls {
+  gap: var(--lcars-gap);
+}
+
+.draft-timer-btn,
+.draft-advance-btn {
+  height: 64px;
+  padding: 0 34px;
+  font-size: 28px;
+}
+
+.draft-timer-btn {
+  border-radius: 32px 0 0 32px;
+}
+
+.draft-advance-btn {
+  border-radius: 0 32px 32px 0;
+}
+
+.draft-skip-btn {
+  margin-top: 0;
+  opacity: 0.8;
+}
+
+/* Tournament screen: readable inside the frame (the tournament console
+   restyles it). */
+.pairing-controls {
+  border-radius: 0;
+}
+
+.round-timer-seconds {
+  font-size: clamp(36px, 4.4vw, 52px);
+  font-weight: 700;
+}
+
+.hint {
+  color: var(--lcars-violet);
+}
+
+.tournament-title {
+  display: inline-flex;
+  gap: 1rem;
+}
+
+.tournament-date {
+  color: var(--lcars-ink);
+}
+
+th,
+td {
+  border-bottom-color: var(--lcars-well);
+}
+
+th {
+  color: var(--lcars-violet);
+}
+
+.add-player-form input,
+.modal-box input[type="number"] {
+  border: 3px solid var(--lcars-lilac);
+  background: var(--lcars-well);
+  color: var(--lcars-peach);
+}
+
+/* ---- 4. Core overlays ---- */
+
+.modal {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+/* Modal box: a frame-coloured elbow panel with joined pill buttons. */
+.modal-box {
+  max-width: 440px;
+  padding: 1.5rem 2rem 1.75rem;
+  border: 0;
+  border-top: var(--lcars-bar) solid var(--frame);
+  border-left: 28px solid var(--frame);
+  border-radius: 44px 0 0 0;
+  background: var(--lcars-bg);
+  color: var(--lcars-peach);
+  font-size: 1.4rem;
+  text-align: left;
+}
+
+.modal-box p {
+  margin: 0;
+}
+
+.modal-actions {
+  gap: var(--lcars-gap);
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.modal-actions .btn {
+  min-width: 7rem;
+  border-radius: 0;
+}
+
+.modal-actions .btn:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.modal-actions .btn:last-child {
+  border-radius: 0 999px 999px 0;
+}
+
+.modal-box input[type="number"] {
+  border-color: var(--frame);
+  border-radius: 999px;
+}
+
+.update-bar,
+.sound-bar {
+  left: 14px;
+  right: 14px;
+  width: auto;
+  border-radius: 999px;
+  background: var(--frame);
+  color: var(--lcars-ink);
+  font-family: var(--font-body);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.update-bar {
+  bottom: 14px;
+}
+
+.sound-bar {
+  top: 14px;
+}
+
+.update-bar .btn {
+  background: var(--lcars-ink);
+  color: var(--frame);
+}
+
+/* ---- 5. Motion ---- */
+
+@keyframes lcars-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lcars-frame,
+  .lcars-frame * {
+    animation: none !important;
+  }
 }

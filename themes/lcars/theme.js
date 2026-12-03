@@ -1,8 +1,8 @@
-// LCARS theme: a starfield background, a different hail each time a timer
-// runs out, and a "selected" chirp the first time audio unlocks after the
-// theme was picked.
+// LCARS theme: the console frame (frame.js), a different hail each time a
+// timer runs out, and a "selected" chirp the first time audio unlocks after
+// the theme was picked.
 import { THEME_SWITCHED_KEY } from "../index.js";
-import { createStarfield } from "./starfield.js";
+import { initFrame } from "./frame.js";
 
 const sound = (file) => new URL(`./sounds/${file}`, import.meta.url).href;
 
@@ -31,15 +31,15 @@ function takeSwitchedFlag() {
 export default {
   name: "lcars",
   sounds: [SELECTED, ...HAILS],
-  init({ events, sounds }) {
+  init({ events, sounds, getState }) {
+    // First, so the consoles' listeners for the same events run after it.
+    initFrame({ events, getState });
+
     let nextHail = 0;
     events.on("timer:expired", () => {
       sounds.play(HAILS[nextHail % HAILS.length]);
       nextHail += 1;
     });
-
-    const canvas = document.getElementById("lcars-starfield");
-    if (canvas) createStarfield(canvas).start();
 
     // Audio can't play before a user gesture, so the chirp waits for the
     // first tap after the chooser opened this page.

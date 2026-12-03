@@ -123,13 +123,16 @@ test("a saved theme redirects straight to its page", async ({ page }) => {
   await expect(page).toHaveURL("about:blank");
 });
 
+// The link may sit in the select screen (default) or in a frame around the
+// screens (LCARS footer): either way it is visible on the select screen.
 test("each theme page links to the chooser from the select screen", async ({
   page,
 }) => {
   for (const path of ["default.html", "lcars.html"]) {
     await openApp(page, path);
+    await expect(page.locator(S.playerCountScreen)).toBeVisible();
     await expect(
-      page.locator(S.playerCountScreen).locator(S.changeThemeLink),
-    ).toBeVisible();
+      page.locator(S.changeThemeLink).filter({ visible: true }),
+    ).toHaveCount(1);
   }
 });
