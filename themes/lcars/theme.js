@@ -3,7 +3,7 @@
 // (renderers.js), the crew registration view (registration.js) with its
 // keyboard mode (keyboard.js), the Borg / Klingon easter eggs
 // (easter-eggs.js), a different hail each time a timer runs
-// out, and a "selected" chirp the first time audio unlocks after the theme
+// out, console sounds (audio.js) and a "selected" chirp the first time audio unlocks after the theme
 // was picked.
 import { THEME_SWITCHED_KEY } from "../index.js";
 import { initFrame } from "./frame.js";
@@ -13,10 +13,10 @@ import { initRegistration } from "./registration.js";
 import { initKeyboardMode } from "./keyboard.js";
 import { initEasterEggs } from "./easter-eggs.js";
 import { renderers } from "./renderers.js";
+import { initAudio, SELECTED, SOUND_FILES } from "./audio.js";
 
 const sound = (file) => new URL(`./sounds/${file}`, import.meta.url).href;
 
-const SELECTED = sound("selected.mp3");
 const HAILS = [
   "hailalert_1.mp3",
   "hailalert_2.mp3",
@@ -40,7 +40,7 @@ function takeSwitchedFlag() {
 
 export default {
   name: "lcars",
-  sounds: [SELECTED, ...HAILS],
+  sounds: [SELECTED, ...SOUND_FILES, ...HAILS],
   renderers,
   init({ events, sounds, getState }) {
     // First, so the consoles' listeners for the same events run after it.
@@ -60,6 +60,6 @@ export default {
 
     // Audio can't play before a user gesture, so the chirp waits for the
     // first tap after the chooser opened this page.
-    if (takeSwitchedFlag()) sounds.onFirstUnlock(() => sounds.play(SELECTED));
+    initAudio({ events, sounds, getState, selectedOnFirstUnlock: takeSwitchedFlag() });
   },
 };
