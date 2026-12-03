@@ -13,7 +13,9 @@ export const ADVANCE = sound("advance.wav");
 export const ALERT = sound("alert.wav");
 export const REGISTERED = sound("registered.wav");
 export const SELECTED = sound("selected.mp3");
-export const SOUND_FILES = [TAP, ADVANCE, ALERT, REGISTERED];
+// Decorative side panels: each has its own burble, just for fun.
+export const PANELS = [1, 2, 3, 4, 5].map((n) => sound(`panel-${n}.wav`));
+export const SOUND_FILES = [TAP, ADVANCE, ALERT, REGISTERED, ...PANELS];
 
 const TAP_TARGET = 'button, [role="button"], .lcars-head-pill, [class*="pill"]';
 const ADD_PLAYER_SUBMIT = '[data-form="add-player"] button[type="submit"]';
@@ -54,7 +56,13 @@ export function initAudio({ events, sounds, getState, selectedOnFirstUnlock = fa
       clickCount += 1;
       const target = event.target instanceof Element ? event.target : null;
       const button = target?.closest(TAP_TARGET);
-      if (button?.closest(ADD_PLAYER_SUBMIT) || button?.matches(ADD_PLAYER_SUBMIT)) {
+      const panel = target?.closest("[data-lcars-panel]");
+      if (panel) {
+        want(PANELS[(Number(panel.dataset.lcarsPanel) - 1) % PANELS.length], RANK.tap);
+        panel.classList.remove("lcars-panel-poke");
+        void panel.offsetWidth; // restart the flash on quick repeat taps
+        panel.classList.add("lcars-panel-poke");
+      } else if (button?.closest(ADD_PLAYER_SUBMIT) || button?.matches(ADD_PLAYER_SUBMIT)) {
         // The chirp comes with player:added; an invalid form stays silent.
       } else if (target?.closest('[data-action="advance-draft"]')) {
         want(ADVANCE, RANK.event);

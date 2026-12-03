@@ -54,6 +54,20 @@ const files = {
   ),
 };
 
+// Side panels: a short three-note computer burble each, all different.
+const PANEL_NOTES = [
+  [1180, 1560, 990],
+  [760, 1020, 1360],
+  [1480, 1110, 1660],
+  [620, 930, 820],
+  [1320, 880, 1760],
+];
+PANEL_NOTES.forEach((notes, i) => {
+  files[`panel-${i + 1}.wav`] = join_(
+    ...notes.flatMap((f) => [note(f, 0.045, 0.14), silence(0.012)]),
+  );
+});
+
 for (const [name, samples] of Object.entries(files)) {
   writeFileSync(join(out, name), wav(samples));
 }

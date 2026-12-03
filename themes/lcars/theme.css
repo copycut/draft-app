@@ -295,6 +295,22 @@ input {
   background: var(--lcars-violet);
 }
 
+/* Panels are decorative but answer a poke with a burble (audio.js) and a
+   quick flash. cursor: pointer lets iOS Safari fire click on a plain div. */
+.lcars-panel {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lcars-panel.lcars-panel-poke {
+  animation: lcars-panel-poke 0.35s ease-out;
+}
+@keyframes lcars-panel-poke {
+  0% { opacity: 0.35; }
+  100% { opacity: 1; }
+}
+
 .lcars-panel[data-lcars-current] {
   flex: 2.2;
   background: var(--frame2);
