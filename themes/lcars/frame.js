@@ -6,9 +6,16 @@
 // The readout belongs to the frame on the select and draft screens (a
 // stardate). On the tournament screen the frame clears it and the
 // tournament console fills it; initFrame's listeners are registered before
-// the consoles', so a console's own screen:changed handler wins.
+// the consoles', so a console's own screen:changed handler wins. The
+// stardate is re-read every few seconds (a slow timer, not a frame loop)
+// and only written when its text changed.
+//
+// While the page is hidden, <html data-lcars-hidden> pauses every frame
+// animation (theme.css) and the stardate timer stops.
 import { cardsPerPick } from "../../core/draft.js";
-import { stardate } from "./logic.js";
+import { liveStardate } from "./logic.js";
+
+const STARDATE_MS = 5000;
 
 // Per screen: header title, side-panel labels, and the index of the panel
 // for the current screen (marked data-lcars-current, blinks slowly).
@@ -44,18 +51,48 @@ export function initFrame({ events, getState }) {
   const readout = document.querySelector("[data-lcars-readout]");
   const panels = [...document.querySelectorAll("[data-lcars-side] [data-lcars-panel]")];
 
-  function render(screen = document.documentElement.dataset.screen) {
+  // Each panel's label sits in its own span so it can end in "…" (one line).
+  const labelsEls = panels.map((panel) => {
+    const span = document.createElement("span");
+    span.className = "lcars-panel-label";
+    panel.replaceChildren(span);
+    return span;
+  });
+
+  const root = document.documentElement;
+  const onTournament = () => root.dataset.screen === "tournament";
+
+  function tickStardate() {
+    if (!readout || onTournament()) return;
+    const text = liveStardate(new Date());
+    if (readout.textContent !== text) readout.textContent = text;
+  }
+
+  function render(screen = root.dataset.screen) {
     const view = SCREENS[screen] ?? SCREENS.select;
     if (title) title.textContent = view.title;
-    if (readout) readout.textContent = screen === "tournament" ? "" : stardate(new Date());
+    if (readout) readout.textContent = screen === "tournament" ? "" : liveStardate(new Date());
     const labels = view.panels(getState());
     panels.forEach((panel, i) => {
-      panel.textContent = labels[i] ?? "";
+      labelsEls[i].textContent = labels[i] ?? "";
       panel.toggleAttribute("data-lcars-current", i === view.current);
     });
   }
 
+  let timer = null;
+  function onVisibility() {
+    root.toggleAttribute("data-lcars-hidden", document.hidden);
+    clearInterval(timer);
+    timer = null;
+    if (!document.hidden) {
+      tickStardate();
+      timer = setInterval(tickStardate, STARDATE_MS);
+    }
+  }
+
   render();
+  onVisibility();
+  document.addEventListener("visibilitychange", onVisibility);
   events.on("screen:changed", ({ to }) => render(to));
   events.on("data:cleared", () => render());
 }

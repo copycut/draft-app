@@ -111,6 +111,10 @@ export const S = {
   lcarsEggTag: ".lcars-tag", // relative to a marked row / cell
   lcarsNameCell: "td:nth-child(2)", // relative to a player row
   lcarsGlyph: "[data-glyph]",
+  // LCARS frame details (Task 8).
+  lcarsWarp: ".lcars-warp", // decorative warp cores on the select screen
+  lcarsPanelLabel: "[data-lcars-side] [data-lcars-panel] > *",
+  lcarsPills: ".lcars-footer .lcars-pill",
 };
 
 // Column index of "Points" in a players-table row.
@@ -231,6 +235,41 @@ export async function addPlayer(page, name, deck, colors = []) {
   }
   await page.locator(S.addPlayerSubmit).click();
   await closeRegistration(page);
+}
+
+// Shows the core's update bar and "Tap to enable sound" bar as the core
+// draws them (core/sw-client.js, core/sounds.js), without a service worker
+// update or a reload mid-timer.
+export async function showCoreBars(page) {
+  await page.evaluate(() => {
+    const update = document.createElement("div");
+    update.className = "update-bar";
+    update.setAttribute("role", "status");
+    update.append("Update available ");
+    const reload = document.createElement("button");
+    reload.type = "button";
+    reload.className = "btn";
+    reload.dataset.action = "apply-update";
+    reload.textContent = "Reload";
+    update.append(reload);
+    const sound = document.createElement("button");
+    sound.type = "button";
+    sound.className = "sound-bar";
+    sound.textContent = "Tap to enable sound";
+    document.body.append(update, sound);
+  });
+}
+
+// Pretends the page went to the background (hidden = true) or came back.
+export async function setPageHidden(page, hidden) {
+  await page.evaluate((h) => {
+    Object.defineProperty(document, "hidden", { value: h, configurable: true });
+    Object.defineProperty(document, "visibilityState", {
+      value: h ? "hidden" : "visible",
+      configurable: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
 }
 
 // Pretends the on-screen keyboard left `height` px of the window visible

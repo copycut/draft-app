@@ -11,7 +11,9 @@
 // <html data-lcars-alert="draft|round">; a source only clears its own alert.
 // theme.css turns the frame red and shows [data-lcars-redalert] while it is
 // set. showBanner(el, text) shows a console's [data-lcars-banner] (text
-// null hides it).
+// null hides it). Both are called on every tick but write only when the
+// value changes: the banner is role=status, so a rewrite could make a
+// screen reader announce it again.
 import { currentPhaseDuration, picksPerPack } from "../../core/draft.js";
 import { timerRemaining, timerRunning } from "../../core/timers.js";
 import { inAlert, gaugeLit } from "./logic.js";
@@ -24,14 +26,17 @@ const PASS_DIR = { 1: "left", 2: "right", 3: "left" };
 
 export function setAlert(source, on) {
   const root = document.documentElement;
-  if (on) root.dataset.lcarsAlert = source;
-  else if (root.dataset.lcarsAlert === source) delete root.dataset.lcarsAlert;
+  const current = root.dataset.lcarsAlert;
+  if (on) {
+    if (current !== source) root.dataset.lcarsAlert = source;
+  } else if (current === source) delete root.dataset.lcarsAlert;
 }
 
 export function showBanner(banner, text) {
   if (!banner) return;
-  banner.textContent = text ?? "";
-  banner.hidden = !text;
+  const value = text ?? "";
+  if (banner.textContent !== value) banner.textContent = value;
+  if (banner.hidden !== !text) banner.hidden = !text;
 }
 
 // Keeps `count` cells (<i>, or `tag`) in `container`, classed by

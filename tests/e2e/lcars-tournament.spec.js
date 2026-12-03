@@ -159,3 +159,56 @@ test("twelve long names stay on one line", async ({ page }) => {
   const footerBox = await page.locator(S.lcarsFooter).boundingBox();
   expect(tableBox.y + tableBox.height).toBeLessThanOrEqual(footerBox.y);
 });
+
+test("pairing hint fits at 1024×768, also with the time-out banner", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.clock.install({ time: T0 });
+  await page.clock.pauseAt(T0 + 1000);
+  await toTournament(page, 8);
+  await addPlayers(page, 8);
+  await generateRound(page);
+  await finishRound(page);
+  await generateRound(page);
+
+  const clipped = () =>
+    page.locator(S.pairingHint).evaluate((el) =>
+      el.checkVisibility() && el.textContent.trim()
+        ? el.scrollHeight - el.clientHeight > 1 || el.scrollWidth - el.clientWidth > 1
+        : false,
+    );
+  expect(await clipped()).toBe(false);
+
+  await page.locator(S.roundTimerBtn).click();
+  await page.clock.fastForward(3_001_000);
+  await expect(page.locator(S.lcarsRoundBanner)).toBeVisible();
+  expect(await clipped()).toBe(false);
+  // The command row's buttons stay inside the window.
+  for (const hook of ["generateRound", "roundTimerBtn", "endTournament"]) {
+    await expect(page.locator(S[hook])).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("round banner is written only when it changes", async ({ page }) => {
+  await page.clock.install({ time: T0 });
+  await page.clock.pauseAt(T0 + 1000);
+  await toTournament(page);
+  await addPlayers(page, 4);
+  await generateRound(page);
+  await page.locator(S.roundTimerBtn).click();
+  await page.clock.fastForward(2_930_000);
+  await page.evaluate((banner) => {
+    window.__writes = [];
+    new MutationObserver((records) =>
+      records.forEach((r) => window.__writes.push(r.attributeName ?? r.type)),
+    ).observe(document.querySelector(banner), {
+      attributes: true,
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }, S.lcarsRoundBanner);
+  await page.clock.runFor(5_000);
+  expect(await page.evaluate(() => window.__writes)).toEqual([]);
+});

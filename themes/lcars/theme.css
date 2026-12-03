@@ -106,6 +106,8 @@
   /* Frame geometry (fluid between the 1024×768 and 1180×820 iPads) */
   --lcars-gap: 6px;
   --lcars-side-w: clamp(118px, 14vw, 168px);
+  --lcars-head-h: clamp(84px, 13.5vh, 112px);
+  --lcars-head-bars: 36px; /* bar row under the title */
   --lcars-notch: clamp(28px, 3.4vw, 40px); /* elbow inner cut, side inset */
   --lcars-bar: 22px;
 
@@ -152,7 +154,7 @@ input {
   display: grid;
   grid-template-columns: var(--lcars-side-w) minmax(0, 1fr);
   grid-template-rows:
-    clamp(84px, 13.5vh, 112px) minmax(0, 1fr)
+    var(--lcars-head-h) minmax(0, 1fr)
     clamp(56px, 9vh, 76px);
   gap: var(--lcars-gap);
 }
@@ -196,7 +198,7 @@ input {
   grid-area: 1 / 2;
   min-width: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 36px;
+  grid-template-rows: minmax(0, 1fr) var(--lcars-head-bars);
 }
 
 .lcars-heading {
@@ -279,6 +281,22 @@ input {
   font-weight: 700;
   line-height: 1.1;
   text-align: right;
+}
+
+/* The label (frame.js): one line, ending in "…" if the column is narrow. */
+.lcars-panel-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Portrait: the side column is at its narrowest. */
+@media (orientation: portrait) {
+  .lcars-panel {
+    padding: 6px;
+    font-size: clamp(11px, 1.6vw, 14px);
+  }
 }
 
 .lcars-panel:nth-child(1) {
@@ -507,11 +525,13 @@ h2 {
   pointer-events: none;
   opacity: 0.8;
 }
+/* Close to the edges: the rings reach a quarter of the core's width past
+   it and must stay clear of the buttons down to 1024 px. */
 .lcars-warp-left {
-  left: clamp(8px, 2vw, 28px);
+  left: clamp(4px, 1.2vw, 20px);
 }
 .lcars-warp-right {
-  right: clamp(8px, 2vw, 28px);
+  right: clamp(4px, 1.2vw, 20px);
 }
 
 .lcars-warp-core {
@@ -551,8 +571,8 @@ h2 {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -40%;
-  right: -40%;
+  left: -25%;
+  right: -25%;
   opacity: 0;
   animation: lcars-warp-ring 3s linear infinite;
 }
@@ -740,11 +760,12 @@ html[data-lcars-alert="draft"] .draft-timer-seconds {
 
 /* Segmented gauge: lit segments = time left. */
 .lcars-gauge {
+  --lcars-gauge-h: clamp(24px, 4vh, 34px);
   display: grid;
   grid-template-columns: repeat(30, 1fr);
   gap: 4px;
   width: min(640px, 100%);
-  height: clamp(24px, 4vh, 34px);
+  height: var(--lcars-gauge-h);
 }
 
 .lcars-gauge b {
@@ -789,6 +810,16 @@ html[data-lcars-alert="draft"] .lcars-gauge b:not(.off) {
 
 .lcars-banner[hidden] {
   display: none;
+}
+
+/* The draft banner is exactly as tall as the gauge it replaces, so the
+   pills and the skip link below don't move at time-out. */
+.lcars-draft-main .lcars-banner {
+  height: clamp(24px, 4vh, 34px);
+  padding-block: 0;
+  font-size: clamp(19px, 3.1vh, 26px);
+  line-height: clamp(24px, 4vh, 34px);
+  overflow: hidden;
 }
 
 .lcars-gauge:has(+ .lcars-banner:not([hidden])) {
@@ -1033,7 +1064,7 @@ html[data-lcars-alert="draft"] .lcars-gauge b:not(.off) {
 .lcars-cmd {
   grid-column: 1 / -1;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap; /* the hint takes a line of its own */
   align-items: center;
   gap: var(--lcars-gap);
   border: 0;
@@ -1085,20 +1116,25 @@ html[data-lcars-alert="draft"] .lcars-gauge b:not(.off) {
   font-size: clamp(16px, 1.8vw, 22px);
 }
 
+/* Pairing hint (core text, up to ~60 characters): a full-width line under
+   the buttons, so neither the round banner nor a 1024 px screen squeezes
+   it; one line, "…" as a last resort. */
 .lcars-cmd .hint {
-  flex: 1;
+  order: 1;
+  flex: 1 0 100%;
   min-width: 0;
-  padding-left: 6px;
-  font-size: clamp(12px, 1.3vw, 15px);
-  line-height: 1.1;
+  margin: 0;
+  padding-left: 22px;
+  font-size: clamp(14px, 1.5vw, 17px);
+  line-height: 1.2;
   color: var(--lcars-violet);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .lcars-cmd .lcars-cmd-end {
+  margin-left: auto;
   border-radius: 27px;
 }
 
@@ -2290,32 +2326,53 @@ html[data-keyboard] .lcars-reg-last {
   border-radius: 999px;
 }
 
+/* The core's update bar and "Tap to enable sound" bar share the header's
+   decorative bar row (sound on the left half, update on the right half),
+   so neither covers the title, the console or the footer pills. Geometry
+   from the frame grid: 14px padding, side column, header row. */
 .update-bar,
 .sound-bar {
-  left: 14px;
-  right: 14px;
-  width: auto;
+  --lcars-bars-left: calc(14px + var(--lcars-side-w) + var(--lcars-gap));
+  --lcars-bars-half: calc((100vw - var(--lcars-bars-left) - 14px - var(--lcars-gap)) / 2);
+  top: calc(14px + var(--lcars-head-h) - var(--lcars-head-bars));
+  bottom: auto;
+  height: var(--lcars-head-bars);
+  width: var(--lcars-bars-half);
+  padding: 0 1rem;
   border-radius: 999px;
   background: var(--frame);
   color: var(--lcars-ink);
   font-family: var(--font-body);
   font-size: 1.2rem;
   font-weight: 700;
+  line-height: var(--lcars-head-bars);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-
-.update-bar {
-  bottom: 14px;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .sound-bar {
-  top: 14px;
+  left: var(--lcars-bars-left);
+  right: auto;
+  border-radius: 999px 0 0 999px;
+}
+
+.update-bar {
+  left: auto;
+  right: 14px;
+  gap: 0.75rem;
+  border-radius: 0 999px 999px 0;
 }
 
 .update-bar .btn {
+  height: 28px;
+  min-height: 0;
+  padding: 0 1rem;
   background: var(--lcars-ink);
   color: var(--frame);
+  font-size: 1rem;
+  line-height: 28px;
 }
 
 /* ---- 5. Motion ---- */
@@ -2401,6 +2458,15 @@ html[data-keyboard] .lcars-reg-last {
   to {
     transform: scale(1.04);
   }
+}
+
+/* Page in the background (frame.js sets <html data-lcars-hidden>): every
+   frame animation holds still. */
+:root[data-lcars-hidden] .lcars-frame,
+:root[data-lcars-hidden] .lcars-frame *,
+:root[data-lcars-hidden] .lcars-frame *::before,
+:root[data-lcars-hidden] .lcars-frame *::after {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

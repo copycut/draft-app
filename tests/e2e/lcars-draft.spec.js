@@ -196,3 +196,53 @@ for (const viewport of [
     expect(overflow).toEqual({ x: 0, y: 0 });
   });
 }
+
+for (const viewport of [
+  { width: 1180, height: 820 },
+  { width: 1024, height: 768 },
+]) {
+  test(`time-out banner keeps the controls in place (${viewport.width}×${viewport.height})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await startDraft(page, 8);
+    await page.locator(S.draftTimerBtn).click();
+    const tops = () =>
+      Promise.all(
+        ["draftTimerBtn", "draftAdvance", "draftSkip"].map((hook) =>
+          page.locator(S[hook]).evaluate((el) => el.getBoundingClientRect().top),
+        ),
+      );
+    const before = await tops();
+    await page.clock.fastForward(61_000);
+    await expect(page.locator(S.lcarsDraftBanner)).toBeVisible();
+    const after = await tops();
+    after.forEach((top, i) => expect(Math.abs(top - before[i])).toBeLessThanOrEqual(1));
+  });
+}
+
+test("alert and banner are written only when they change", async ({ page }) => {
+  await startDraft(page, 8);
+  await page.locator(S.draftTimerBtn).click();
+  await page.clock.runFor(45_000);
+  await page.evaluate((banner) => {
+    window.__writes = [];
+    const log = (records) =>
+      records.forEach((r) => window.__writes.push(r.attributeName ?? r.type));
+    new MutationObserver(log).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-lcars-alert"],
+    });
+    new MutationObserver(log).observe(document.querySelector(banner), {
+      attributes: true,
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }, S.lcarsDraftBanner);
+
+  await page.clock.runFor(5_000); // 15 -> 10: no alert yet, then on
+  await expect(page.locator(S.lcarsDraftAlert)).toHaveCount(1);
+  await page.clock.runFor(5_000); // 10 -> 5: still on
+  expect(await page.evaluate(() => window.__writes)).toEqual(["data-lcars-alert"]);
+});

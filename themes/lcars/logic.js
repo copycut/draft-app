@@ -38,6 +38,19 @@ export function stardate(date) {
   return "STARDATE " + ((y - 2000) * 1000 + (day / days) * 1000).toFixed(1);
 }
 
+// Same scale with the time of day counted and three decimals, so the frame
+// readout moves on during an evening (0.001 is about 31.5 s).
+export function liveStardate(date) {
+  const y = date.getFullYear();
+  const start = Date.UTC(y, 0, 1);
+  const now =
+    Date.UTC(y, date.getMonth(), date.getDate()) +
+    ((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 +
+    date.getMilliseconds();
+  const days = (Date.UTC(y + 1, 0, 1) - start) / 864e5;
+  return "STARDATE " + ((y - 2000) * 1000 + ((now - start) / 864e5 / days) * 1000).toFixed(3);
+}
+
 // Klingon script: same length, spaces kept, each character maps to a fixed
 // glyph.
 export function toGlyphs(text) {

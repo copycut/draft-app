@@ -1,6 +1,6 @@
 importScripts("sw-range.js");
 
-const VERSION = "1.16";
+const VERSION = "1.17";
 const CACHE = `draft-app-${VERSION}`;
 
 // Update this list whenever app files are added, moved or removed

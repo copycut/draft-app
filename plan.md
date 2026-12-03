@@ -21,7 +21,7 @@ Plain HTML/CSS/JS (ES modules), no framework, no build step.
   structure and the default look)
 - `themes/index.js` — the theme registry (`THEMES`: name → page + label)
 - `themes/<name>/` — `theme.css`, `theme.js` (the theme module) and the
-  theme's own assets (LCARS: `starfield.js`, `fonts/`, `sounds/`)
+  theme's own assets (LCARS: `fonts/`, `sounds/`)
 - `assets/` — deck color icons (shared)
 - `sw.js` (+ `sw-range.js`) — service worker (see Deployment)
 - `tests/` — unit tests (`node --test`) and Playwright e2e specs;
@@ -390,6 +390,70 @@ so the app specs run against it.
 - LCARS plays its "selected" chirp on the first tap after being chosen
   (a one-shot `sessionStorage` flag set by the chooser and cleared by the
   page after boot).
+
+### LCARS console (`lcars.html`, `themes/lcars/`)
+
+A Star Trek–style console frame around the core screens (design:
+`docs/superpowers/specs/2026-12-03-lcars-console-design.md`).
+
+- **Frame** (`frame.js`): elbows, header title per screen, a stardate
+  readout that moves on every few seconds, five side panels (`01-…` to
+  `05-…`, one line, the current screen's panel blinks; a tap burbles and
+  flashes them), footer pills "Change theme" and "Clear data". Frame
+  colour: orange on select / draft, violet on the tournament and
+  registration, red during a red alert (`<html data-lcars-alert>`).
+- **Layout:** landscape, 1180×820 reference; also fits 1024×768 and
+  1133×744 with no scrolling of the console (the players table and the
+  match log scroll inside their columns). Portrait is usable, not
+  polished. Names, decks, tags and colour bands never wrap ("…").
+- **Select:** joined 4 / 8 / Custom block between two warp cores.
+- **Draft console** (`draft.js`): chips, pass direction, countdown, gauge
+  (a time-out banner of the same height takes its place), pill pair,
+  pack / pick lights, telemetry. Red alert at 10 s (phases over 20 s) or
+  5 s (20 s or less).
+- **Tournament console** (`tournament.js`, `renderers.js`): command row
+  (next pairings, round timer + gauge or time-out banner, start / pause,
+  end tournament) with the pairing hint on its own line under it;
+  podium, players table with colour band, match log. Round red alert in
+  the last 60 s.
+- **Crew registration** (`registration.js`): replaces the tournament
+  console while the roster is open (opens by itself on an empty roster,
+  "Add crew" opens it, Done closes it): name, deck, colour toggles,
+  register; manifest on the right. Return on Name moves to Deck, Return
+  on Deck registers; colour taps keep the on-screen keyboard up.
+- **Keyboard mode** (`keyboard.js`): while the iPad on-screen keyboard is
+  up (`<html data-keyboard>`), registration switches to a compact layout
+  above it. A hardware or floating keyboard keeps the normal layout.
+- **Easter eggs** (`easter-eggs.js`, `markup.js`): a name or deck with
+  `borg` / `collective` is assimilated (green, tag, glitch); `klingon` /
+  `qo'nos` turns Klingon (red, tag, letters flicker into pIqaD). Borg wins
+  if both match. Saved data is never changed.
+- **Sounds** (`audio.js`, `theme.js`): one sound per tap (tap, advance,
+  registered, the "selected" chirp after choosing the theme), a red-alert
+  klaxon once per alert, a different hail each time a timer runs out, a
+  burble per side panel. All through the core sound player (iOS unlock,
+  precache); synthesized or original, nothing copied from the show.
+- **Motion:** CSS keyframes on opacity / transform only, no canvas or
+  frame loop. Everything decorative stops under Reduce Motion (alert
+  colours and banners stay, without blinking) and pauses while the page
+  is hidden (`<html data-lcars-hidden>`).
+- **Core bars:** the update bar and the "Tap to enable sound" bar sit in
+  the header's bar row, clear of the title, the console and the footer.
+
+**Device checklist after a deploy (iPad):**
+
+1. Readability from across the table: countdown, round timer, standings.
+2. Red alert (colour, banner, klaxon) and the sounds: one sound per tap,
+   hails at time-out, panel burbles.
+3. Registration with the on-screen keyboard: Return flow (Name → Deck →
+   register), colour taps keep the keyboard up, compact layout above it.
+4. A hardware keyboard keeps the normal registration layout.
+5. Easter eggs: a Borg and a Klingon player in the table, match log,
+   podium and manifest.
+6. Battery over a long session (a four-hour evening on the draft and
+   tournament screens).
+7. Reduce Motion (Settings → Accessibility → Motion): no blinking or
+   moving decoration, alert still red.
 
 ## Deployment
 

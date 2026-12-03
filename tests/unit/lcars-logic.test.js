@@ -6,6 +6,7 @@ import {
   inAlert,
   keyboardUp,
   stardate,
+  liveStardate,
   toGlyphs,
   bandColors,
   gaugeLit,
@@ -50,6 +51,17 @@ test("keyboardUp", () => {
 test("stardate", () => {
   assert.equal(stardate(new Date(2026, 11, 3, 12)), "STARDATE 26920.5");
   assert.equal(stardate(new Date(2026, 0, 1)), "STARDATE 26000.0");
+});
+
+test("liveStardate counts the time of day, three decimals", () => {
+  assert.equal(liveStardate(new Date(2026, 0, 1)), "STARDATE 26000.000");
+  // 2026-12-03 12:00 = 336.5 days of 365.
+  assert.equal(liveStardate(new Date(2026, 11, 3, 12)), "STARDATE 26921.918");
+  // 0.001 is about 31.5 s of a 365-day year.
+  assert.notEqual(
+    liveStardate(new Date(2026, 11, 3, 12, 0, 40)),
+    liveStardate(new Date(2026, 11, 3, 12)),
+  );
 });
 
 test("toGlyphs keeps length and spaces, is deterministic", () => {
