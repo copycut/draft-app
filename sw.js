@@ -39,6 +39,7 @@ const PRECACHE = [
   "themes/lcars/fonts/Antonio-Bold.woff2",
   "themes/lcars/fonts/Antonio-Regular.woff",
   "themes/lcars/fonts/Antonio-Regular.woff2",
+  "themes/lcars/logic.js",
   "themes/lcars/sounds/hailalert_1.mp3",
   "themes/lcars/sounds/hailalert_2.mp3",
   "themes/lcars/sounds/hailbeep2_clean.mp3",
