@@ -321,7 +321,8 @@ input {
   user-select: none;
   -webkit-user-select: none;
 }
-.lcars-panel.lcars-panel-poke {
+/* [data-lcars-panel] lifts the flash over the current panel's blink. */
+.lcars-panel[data-lcars-panel].lcars-panel-poke {
   animation: lcars-panel-poke 0.35s ease-out;
 }
 @keyframes lcars-panel-poke {
@@ -1006,7 +1007,9 @@ html[data-lcars-alert="draft"] .lcars-gauge b:not(.off) {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* The players table gets the larger share: its names sit beside rank,
+     deck, W/D/L, points and the Drop pill. */
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: clamp(8px, 1.6vh, 14px) 14px;
 }
@@ -1290,20 +1293,27 @@ html[data-ended] [data-lcars-winner] .lcars-step-block::after {
   white-space: nowrap;
 }
 
+/* Narrow fixed columns; the name takes what is left after a deck column
+   kept to about a fifth, so it always shows ~8 characters
+   (with an egg or Dropped tag) on an iPad. */
 .lcars-table .lcars-col-rank {
-  width: 40px;
+  width: 36px;
+}
+.lcars-table .lcars-col-deck {
+  width: 22%;
 }
 .lcars-table .lcars-col-num {
-  width: 30px;
+  width: 3ch;
   padding: 0;
   text-align: center;
 }
 .lcars-table .lcars-col-pts {
-  width: 44px;
+  width: 4ch;
+  padding: 0 6px 0 0;
   text-align: right;
 }
 .lcars-table .lcars-col-act {
-  width: 76px;
+  width: 60px;
 }
 
 .lcars-table td {
@@ -1328,12 +1338,14 @@ html[data-ended] [data-lcars-winner] .lcars-step-block::after {
 }
 
 .lcars-table td:last-child {
-  padding: 2px 8px;
+  padding: 2px 6px 2px 4px;
   border-radius: 0 16px 16px 0;
   text-align: right;
 }
 
 .lcars-table .lcars-pts {
+  padding-left: 0;
+  padding-right: 6px;
   font-weight: 700;
   text-align: right;
   color: var(--lcars-orange);
@@ -1341,9 +1353,9 @@ html[data-ended] [data-lcars-winner] .lcars-step-block::after {
 
 .lcars-table .btn-delete {
   min-height: 0;
-  padding: 2px 10px;
+  padding: 2px 7px;
   border-width: 2px;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .lcars-cell {
@@ -1426,7 +1438,7 @@ tr.dropped td:first-child {
 .match-entry {
   flex: none;
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 46px minmax(0, 1fr);
   gap: var(--lcars-gap);
   padding: 0;
 }
@@ -1459,14 +1471,14 @@ tr.dropped td:first-child {
 .match-pairing,
 .match-edit-btn {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr) 64px;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) 58px;
   gap: var(--lcars-gap);
   align-items: stretch;
   min-width: 0;
 }
 
 .match-pairing:has(.lcars-cancel) {
-  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr) 64px auto;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) 58px auto;
 }
 
 .match-edit-btn {
@@ -1495,7 +1507,7 @@ tr.dropped td:first-child {
 .match-log .lcars-p {
   justify-content: space-between;
   gap: 6px;
-  padding: 0 12px;
+  padding: 0 8px;
   border: 0;
   border-radius: 0;
   font-size: clamp(16px, 1.8vw, 20px);
@@ -1517,7 +1529,7 @@ tr.dropped td:first-child {
 
 .lcars-tag {
   flex: none;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .match-log .draw-btn,

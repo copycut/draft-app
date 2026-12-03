@@ -281,3 +281,15 @@ test("side panel labels stay on one line in portrait", async ({ page }) => {
   );
   expect(lines).toEqual([1, 1, 1, 1, 1]);
 });
+
+test("poking the current side panel flashes it too", async ({ page }) => {
+  await openApp(page);
+  await chooseCount(page, 8);
+  const current = page.locator(S.lcarsCurrentPanel);
+  await expect(current).toHaveCount(1);
+  await current.click();
+  await expect(current).toHaveClass(/\blcars-panel-poke\b/);
+  expect(await current.evaluate((el) => getComputedStyle(el).animationName)).toBe(
+    "lcars-panel-poke",
+  );
+});

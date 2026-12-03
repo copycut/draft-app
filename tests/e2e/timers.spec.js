@@ -220,8 +220,8 @@ test("LCARS plays a different hail on each timer expiry", async ({ page }) => {
   await chooseCount(page, 8);
 
   await page.locator(S.draftTimerBtn).click();
-  // fastForward: one tick expires the timer (runFor would also run every
-  // starfield animation frame).
+  // fastForward: one tick expires the timer (runFor would also fire every
+  // timer callback on the way).
   await page.clock.fastForward(61_000);
   await expect(page.locator(S.draftTimerBtn)).toBeDisabled();
 
@@ -252,7 +252,7 @@ test("the sound bar goes when the timer stops before anyone taps", async ({
   await expect(page.locator(S.soundBar)).toBeVisible();
 
   // The round runs out with nobody touching the iPad: nothing left to ring.
-  // fastForward jumps (runFor would draw every LCARS starfield frame).
+  // fastForward jumps (runFor would fire every timer callback on the way).
   await page.clock.fastForward(50 * 60 * 1000 + 1000);
   await expect(page.locator(S.soundBar)).toHaveCount(0);
 });

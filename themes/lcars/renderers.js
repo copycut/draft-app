@@ -52,7 +52,7 @@ function playersTable(state) {
         <tr>
           <th class="lcars-col-rank">#</th>
           <th>Name</th>
-          <th>Deck</th>
+          <th class="lcars-col-deck">Deck</th>
           <th class="lcars-col-num">W</th>
           <th class="lcars-col-num">D</th>
           <th class="lcars-col-num">L</th>

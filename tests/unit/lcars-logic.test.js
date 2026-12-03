@@ -5,7 +5,6 @@ import {
   alertThreshold,
   inAlert,
   keyboardUp,
-  stardate,
   liveStardate,
   toGlyphs,
   bandColors,
@@ -46,11 +45,6 @@ test("keyboardUp", () => {
   assert.equal(keyboardUp({ innerHeight: 820, visualHeight: 410, scale: 1 }), true);
   assert.equal(keyboardUp({ innerHeight: 820, visualHeight: 770, scale: 1 }), false);
   assert.equal(keyboardUp({ innerHeight: 820, visualHeight: 410, scale: 1.5 }), false);
-});
-
-test("stardate", () => {
-  assert.equal(stardate(new Date(2026, 11, 3, 12)), "STARDATE 26920.5");
-  assert.equal(stardate(new Date(2026, 0, 1)), "STARDATE 26000.0");
 });
 
 test("liveStardate counts the time of day, three decimals", () => {

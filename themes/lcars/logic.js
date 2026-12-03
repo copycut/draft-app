@@ -30,16 +30,9 @@ export function keyboardUp({ innerHeight, visualHeight, scale }) {
   return innerHeight - visualHeight > 150 && Math.abs(scale - 1) < 0.05;
 }
 
-// "STARDATE 26920.5": (year - 2000) * 1000 + fraction of the year * 1000, local time.
-export function stardate(date) {
-  const y = date.getFullYear();
-  const day = (Date.UTC(y, date.getMonth(), date.getDate()) - Date.UTC(y, 0, 1)) / 864e5;
-  const days = (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 864e5;
-  return "STARDATE " + ((y - 2000) * 1000 + (day / days) * 1000).toFixed(1);
-}
-
-// Same scale with the time of day counted and three decimals, so the frame
-// readout moves on during an evening (0.001 is about 31.5 s).
+// "STARDATE 26921.918": (year - 2000) * 1000 + fraction of the year * 1000,
+// local time, time of day counted, three decimals, so the frame readout
+// moves on during an evening (0.001 is about 31.5 s).
 export function liveStardate(date) {
   const y = date.getFullYear();
   const start = Date.UTC(y, 0, 1);

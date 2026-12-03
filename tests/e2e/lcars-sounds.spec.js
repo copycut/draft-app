@@ -76,3 +76,32 @@ test("registering a player plays one registered chirp", async ({ page }) => {
   const after = (await playedSounds(page)).slice(before);
   expect(after).toHaveLength(1);
 });
+
+test("red alert sounds again on the next pick after advancing during an alert", async ({ page }) => {
+  await start(page);
+  await page.locator(S.draftTimerBtn).click();
+  await page.clock.fastForward(52_000); // 8 s left: inside the 10 s window
+  await expect(page.locator("html")).toHaveAttribute("data-lcars-alert", "draft");
+  await expect.poll(async () => named("alert.wav")(await playedSounds(page)).length).toBe(1);
+
+  await page.locator(S.draftAdvance).click(); // Next Pick during the alert
+  await expect(page.locator("html")).not.toHaveAttribute("data-lcars-alert", /.+/);
+  await page.locator(S.draftTimerBtn).click(); // start the next pick
+  for (let i = 0; i < 120; i += 1) {
+    if (await page.locator("html").getAttribute("data-lcars-alert")) break;
+    await page.clock.fastForward(1_000);
+  }
+  await expect(page.locator("html")).toHaveAttribute("data-lcars-alert", "draft");
+  await expect.poll(async () => named("alert.wav")(await playedSounds(page)).length).toBe(2);
+});
+
+test("tapping a side panel plays exactly one panel burble", async ({ page }) => {
+  await start(page);
+  const before = (await playedSounds(page)).length;
+  await page.locator(S.lcarsPanel).nth(1).click();
+  await expect.poll(async () => (await playedSounds(page)).length).toBeGreaterThan(before);
+  await page.waitForTimeout(100);
+  const played = (await playedSounds(page)).slice(before);
+  expect(played).toHaveLength(1);
+  expect(played[0]).toMatch(/\/themes\/lcars\/sounds\/panel-2\.wav$/);
+});

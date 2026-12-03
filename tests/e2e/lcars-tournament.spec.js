@@ -212,3 +212,59 @@ test("round banner is written only when it changes", async ({ page }) => {
   await page.clock.runFor(5_000);
   expect(await page.evaluate(() => window.__writes)).toEqual([]);
 });
+
+// Names stay readable: at iPad sizes the name cell shows at least ~8
+// characters, even with an egg tag or the Dropped tag beside it.
+for (const viewport of [
+  { width: 1180, height: 820 },
+  { width: 1024, height: 768 },
+]) {
+  test(`players table keeps names readable at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await toTournament(page, 8);
+    await addPlayer(page, "Hugh of Borg", "Cube Aggro", ["G"]);
+    await addPlayer(page, "Worf", "Qo’nos Rage", ["R", "B"]);
+    await addPlayer(page, "Jean-Luc Picard", "Enterprise", ["W", "U"]);
+    for (let i = 4; i <= 8; i += 1) await addPlayer(page, `Player ${i}`, `Deck ${i}`);
+    await generateRound(page);
+    await playerRow(page, "Player 4").locator(S.rowDropBtn).click();
+    await confirm(page);
+    await expect(playerRow(page, "Player 4").locator(S.rowDroppedTag)).toBeVisible();
+
+    // width: room the cell leaves its text beside the tags and band (a
+    // short name like "Worf" needs less than it gets); floor: `sample`
+    // set in the text's own font.
+    const measure = (name, column, sample) =>
+      playerRow(page, name)
+        .locator(`td:nth-child(${column}) .lcars-text`)
+        .evaluate((el, s) => {
+          const cell = el.parentElement;
+          const gap = parseFloat(getComputedStyle(cell).columnGap) || 0;
+          const others = [...cell.children].filter((c) => c !== el);
+          const width =
+            cell.clientWidth - others.reduce((sum, c) => sum + c.offsetWidth + gap, 0);
+          const probe = document.createElement("span");
+          probe.className = "lcars-text";
+          probe.textContent = s;
+          Object.assign(probe.style, { position: "absolute", visibility: "hidden" });
+          cell.append(probe);
+          const floor = probe.scrollWidth;
+          probe.remove();
+          return { width: Math.floor(width), floor };
+        }, sample);
+
+    for (const name of ["Hugh of Borg", "Jean-Luc Picard", "Worf", "Player 4"]) {
+      const { width, floor } = await measure(name, 2, "JEAN-LUC");
+      expect(width, `${name} name cell`).toBeGreaterThanOrEqual(floor);
+    }
+    for (const name of ["Hugh of Borg", "Worf", "Jean-Luc Picard"]) {
+      const { width, floor } = await measure(name, 3, "DECK ");
+      expect(width, `${name} deck cell`).toBeGreaterThanOrEqual(floor);
+    }
+    await page.screenshot({
+      path: `.superpowers/sdd/2026-12-03-lcars-console/screens/final-players-${viewport.width}x${viewport.height}-${test.info().project.name}.png`,
+    });
+  });
+}

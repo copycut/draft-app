@@ -11,17 +11,21 @@
 // accessible name and the core hooks keep the real name.
 //
 // One shared setTimeout scheduler drives every element: it wakes at the
-// earliest due step (900 ms beat, 60 ms while a Klingon name is being
-// written) and stops when no marked text is on the page, when the page is
-// hidden, or under prefers-reduced-motion. A MutationObserver on the page
-// (child lists only) restarts it after a render adds marked text.
+// earliest due step (900 ms beat, at most 60 ms a letter while a Klingon
+// name is being written) and stops when no marked text is on the page, when
+// the page is hidden, or under prefers-reduced-motion. A MutationObserver on
+// the page (child lists only) restarts it after a render adds marked text.
 import { toGlyphs } from "./logic.js";
 
 const TEXT = "[data-lcars-egg] .lcars-text";
 const BEAT = 900;
 const HEX_MS = 220;
 const HEX_CHANCE = 0.35;
-const WRITE_STEP = 60;
+// Writing a name takes at most WRITE_MS (60 ms a letter for short names),
+// so with the hold and the 4-6 s gap glyphs show about a quarter of the
+// time (at most ~27%) whatever the length.
+const WRITE_MS = 600;
+const writeStep = (letters) => Math.min(60, WRITE_MS / letters);
 const HOLD_MS = 900;
 const KL_GAP = () => 4000 + Math.random() * 2000;
 
@@ -77,9 +81,11 @@ function step(el, s, now) {
     s.phase = "write";
     s.i = 0;
   }
+  // Code points, so an emoji or astral letter is never split in half.
+  const letters = [...text];
   s.i += 1;
-  show(el, toGlyphs(text.slice(0, s.i)) + text.slice(s.i));
-  if (s.i < [...text].length) return now + WRITE_STEP;
+  show(el, toGlyphs(letters.slice(0, s.i).join("")) + letters.slice(s.i).join(""));
+  if (s.i < letters.length) return now + writeStep(letters.length);
   s.phase = "hold";
   return now + HOLD_MS;
 }

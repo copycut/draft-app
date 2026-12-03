@@ -4,7 +4,7 @@
 // pills). ALERT plays once per red alert, when <html data-lcars-alert>
 // appears; pausing and resuming inside the same window does not repeat it.
 // Hails (timer expiry) stay in theme.js.
-import { timerRemaining, timerRunning } from "../../core/timers.js";
+import { timerRemaining } from "../../core/timers.js";
 
 const sound = (file) => new URL(`./sounds/${file}`, import.meta.url).href;
 
@@ -94,8 +94,12 @@ export function initAudio({ events, sounds, getState, selectedOnFirstUnlock = fa
   // Red alert: once per appearance. Pausing clears the alert and resuming
   // sets it again; that must stay silent while the timer is still inside the
   // window it was paused in (remaining no more than it was at the pause).
+  // Only a real pause (timer:paused) counts: Next Pick / Next pairings also
+  // clear the alert, but with a fresh idle timer, and the next alert must
+  // sound.
   const root = document.documentElement;
   let lastSource = root.dataset.lcarsAlert ?? null; // null: no alert
+  let pauseMark = null; // { source, remaining } from the latest timer:paused
   let pausedAt = null; // { source, remaining } when an alert ended by a pause
 
   function timerFor(source) {
@@ -103,14 +107,35 @@ export function initAudio({ events, sounds, getState, selectedOnFirstUnlock = fa
     return source === "round" ? state.roundTimer : state.draftTimer;
   }
 
+  events.on("timer:paused", ({ timer }) => {
+    const t = timerFor(timer);
+    pauseMark = t ? { source: timer, remaining: timerRemaining(t) } : null;
+  });
+  const forget = () => {
+    pauseMark = null;
+    pausedAt = null;
+  };
+  // A resume keeps pausedAt: the alert it brings back must stay silent.
+  events.on("timer:resumed", () => {
+    pauseMark = null;
+  });
+  for (const name of [
+    "timer:started",
+    "draft:phase-changed",
+    "round:generated",
+    "screen:changed",
+    "data:cleared",
+  ]) {
+    events.on(name, forget);
+  }
+
   new MutationObserver(() => {
     const now = root.dataset.lcarsAlert ?? null;
     if (now === null && lastSource !== null) {
-      const timer = timerFor(lastSource);
-      const paused = timer && !timerRunning(timer) && timerRemaining(timer) > 0;
-      pausedAt = paused
-        ? { source: lastSource, remaining: timerRemaining(timer) }
-        : null;
+      // The observer runs after the task that cleared the alert, so a
+      // timer:paused from that same tap is already in pauseMark.
+      pausedAt = pauseMark?.source === lastSource ? pauseMark : null;
+      pauseMark = null;
     } else if (now !== null && lastSource === null) {
       const timer = timerFor(now);
       const remaining = timer ? timerRemaining(timer) : 0;
